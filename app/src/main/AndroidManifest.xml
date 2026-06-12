@@ -17,9 +17,7 @@
         <activity
             android:name=".HistoryActivity"
             android:exported="false" />
-        <activity
-            android:name=".HistoryActivity"
-            android:exported="false" />
+
         <activity
             android:name=".Dashboard"
             android:exported="false" />
@@ -29,26 +27,22 @@
         <activity
             android:name=".BMICalculatorActivity"
             android:exported="false" />
+
+        <activity
+            android:name=".sleep_apnea_result"
+            android:exported="false" />
+
         <activity
             android:name=".sleep_apnea_manual_input"
             android:exported="false" />
         <activity
-            android:name=".sleep_apnea_result"
-            android:exported="false" />
-        <activity
             android:name=".sleep_apnea_start"
             android:exported="false" />
-        <activity
-            android:name=".SleepDurationActivity"
-            android:exported="false" />
+
         <activity
             android:name=".SnoringActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
+            android:exported="false">
 
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
         </activity>
         <activity
             android:name=".splash"

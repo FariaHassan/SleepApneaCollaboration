@@ -84,6 +84,12 @@ public class sleep_apnea_result extends AppCompatActivity {
         btnHistory = findViewById(R.id.btnHistory);
         btnSnoreMore = findViewById(R.id.btnSnoreMore);
 
+        btnSnoreMore.setOnClickListener(v -> {
+            Intent intent = new Intent(sleep_apnea_result.this, SnoringActivity.class);
+            startActivity(intent);
+        });
+
+
         // Core Model Loader Execution
         try {
             tflite = new Interpreter(loadModelFile());
