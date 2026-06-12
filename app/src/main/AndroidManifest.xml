@@ -41,9 +41,6 @@
         <activity
             android:name=".SleepDurationActivity"
             android:exported="false" />
-<activity
-            android:name=".frosted_glass"
-            android:exported="false" />
         <activity
             android:name=".SnoringActivity"
             android:exported="true">
