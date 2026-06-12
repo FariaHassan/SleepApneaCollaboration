@@ -5,10 +5,10 @@
     android:layout_height="match_parent"
     android:background="@drawable/dashboard_background">
 
+    <!-- Main Scrollable Content -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_above="@+id/btnTrackSleepDashboard"
         android:fillViewport="true">
 
         <LinearLayout
@@ -24,23 +24,8 @@
         </LinearLayout>
     </ScrollView>
 
-    <Button
-        android:id="@+id/btnTrackSleepDashboard"
-        android:layout_width="match_parent"
-        android:layout_height="55dp"
-        android:layout_above="@+id/bottomNavigation"
-        android:layout_marginLeft="20dp"
-        android:layout_marginRight="20dp"
-        android:layout_marginBottom="10dp"
-        android:text="Track Your Sleep Here"
-        android:textColor="#FFFFFF"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:textAllCaps="false"
-        android:backgroundTint="#7C3AED"
-        app:cornerRadius="12dp"
-        android:elevation="4dp" />
 
+    <!-- Bottom Navigation -->
     <LinearLayout
         android:id="@+id/bottomNavigation"
         android:layout_width="match_parent"
@@ -106,6 +91,137 @@
             android:textSize="9sp"
             android:textStyle="bold"
             android:paddingTop="12dp" />
+
+    </LinearLayout>
+
+    <!-- Dim Overlay -->
+    <View
+        android:id="@+id/sidebarOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#99000000"
+        android:visibility="gone" />
+
+    <!-- Full Sidebar Panel -->
+    <LinearLayout
+        android:id="@+id/smartSidebar"
+        android:layout_width="240dp"
+        android:layout_height="match_parent"
+        android:layout_alignParentStart="true"
+        android:background="@drawable/sidebar_background"
+        android:orientation="vertical"
+        android:paddingTop="80dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:elevation="20dp"
+        android:visibility="gone">
+
+        <com.airbnb.lottie.LottieAnimationView
+            android:id="@+id/lottieView"
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:layout_marginBottom="8dp"
+            app:lottie_autoPlay="true"
+            app:lottie_loop="true"
+            app:lottie_rawRes="@raw/smart" />
+
+        <!-- Header -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Smart Sidebar"
+            android:textColor="#A78BFA"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Quick health tools"
+            android:textColor="#94A3B8"
+            android:textSize="11sp"
+            android:layout_marginBottom="24dp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#2E3A59"
+            android:layout_marginBottom="24dp" />
+
+        <!-- Track Your Sleep -->
+        <Button
+            android:id="@+id/btnSidebarTrackSleep"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="Track Your Sleep"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textAllCaps="false"
+            android:backgroundTint="#7C3AED"
+            app:cornerRadius="14dp"
+            android:layout_marginBottom="16dp"
+            android:elevation="4dp" />
+
+        <!-- Count Your BMI -->
+        <Button
+            android:id="@+id/btnSidebarBMI"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="Count Your BMI"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textAllCaps="false"
+            android:backgroundTint="#0F766E"
+            app:cornerRadius="14dp"
+            android:elevation="4dp" />
+
+    </LinearLayout>
+
+    <!-- Smart Sidebar Pull Tab with Label -->
+    <LinearLayout
+        android:id="@+id/sidebarTabContainer"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentStart="true"
+        android:layout_centerVertical="true"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:elevation="25dp">
+
+        <LinearLayout
+            android:id="@+id/sidebarTab"
+            android:layout_width="20dp"
+            android:layout_height="140dp"
+            android:background="@drawable/sidebar_tab"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true"
+            android:alpha="0.9">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="➔"
+                android:textColor="#1E2A45"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="8dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="S\nW\nI\nP\nE"
+                android:textColor="#1E2A45"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:lineSpacingExtra="2dp" />
+
+        </LinearLayout>
 
     </LinearLayout>
 
