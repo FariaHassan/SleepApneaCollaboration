@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/intro"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Tell us about yourself"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:textColor="@android:color/white"
+            android:layout_marginTop="50dp"
+            android:layout_marginBottom="30dp"
+            android:layout_gravity="center"/>
+
+        <EditText
+            android:id="@+id/etName"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:hint="Full Name"
+            android:textColorHint="#BBBBBB"
+            android:textColor="#000000"
+            android:background="@android:drawable/editbox_background"
+            android:paddingLeft="12dp"
+            android:textSize="14sp"
+            android:layout_marginBottom="15dp"/>
+
+        <EditText
+            android:id="@+id/etAge"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:hint="Age"
+            android:textColorHint="#BBBBBB"
+            android:textColor="#000000"
+            android:textSize="14sp"
+            android:inputType="number"
+            android:background="@android:drawable/editbox_background"
+            android:paddingLeft="12dp"
+            android:layout_marginBottom="15dp"/>
+
+        <Spinner
+            android:id="@+id/spGender"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:background="@android:drawable/btn_dropdown"
+            android:backgroundTint="#FFFFFF"
+            android:layout_marginBottom="15dp"
+            android:padding="5dp"/>
+
+        <Spinner
+            android:id="@+id/etOccupation"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:background="@android:drawable/btn_dropdown"
+            android:backgroundTint="#FFFFFF"
+            android:layout_marginBottom="15dp"
+            android:padding="5dp"/>
+
+        <EditText
+            android:id="@+id/etBMI"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:hint="BMI"
+            android:textColorHint="#BBBBBB"
+            android:textColor="#000000"
+            android:textSize="14sp"
+            android:inputType="numberDecimal"
+            android:background="@android:drawable/editbox_background"
+            android:paddingLeft="12dp"
+            android:layout_marginBottom="15dp"/>
+
+        <Button
+            android:id="@+id/btnBMICalculator"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:text="Don't know your BMI? Click to know"
+            android:backgroundTint="#2196F3"
+            android:textColor="@android:color/white"
+            android:textSize="14sp"
+            android:textAllCaps="false"
+            android:layout_marginBottom="15dp"/>
+
+        <Button
+            android:id="@+id/btnSubmit"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:text="Submit"
+            android:backgroundTint="#4CAF50"
+            android:textColor="@android:color/white"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textAllCaps="false"/>
+
+    </LinearLayout>
+</ScrollView>

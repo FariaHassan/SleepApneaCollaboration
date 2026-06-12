@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:id="@android:id/background">
+        <shape
+            android:shape="ring"
+            android:thickness="14dp"
+            android:useLevel="false">
+            <solid android:color="#222235" />
+        </shape>
+    </item>
+
+    <item android:id="@android:id/progress">
+        <rotate
+            android:fromDegrees="0"
+            android:toDegrees="360">
+            <shape
+                android:shape="ring"
+                android:thickness="14dp"
+                android:useLevel="true">
+                <gradient
+                    android:startColor="#3B82F6"
+                    android:endColor="#1E3A8A"
+                    android:type="linear" />
+            </shape>
+        </rotate>
+    </item>
+
+</layer-list>

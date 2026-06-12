@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/sleep_apnea_background"
+    android:id="@+id/main"
+    android:fillViewport="true"
+    android:paddingTop="24dp"
+    android:clipToPadding="false">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp"
+        android:gravity="center_horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Sleep Apnea Data Log"
+            android:textColor="#FFFFFF"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:layout_marginTop="10dp"
+            android:layout_marginBottom="30dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Occupation"
+            android:textColor="#ffffff"
+            android:textSize="14sp"
+            android:paddingLeft="17dp"
+            android:layout_marginBottom="5dp"/>
+        <EditText
+        android:id="@+id/occupation"
+            android:layout_width="350dp"
+        android:layout_height="50dp"
+        android:background="#ffffff"
+        android:textColor="#000000"
+        android:paddingLeft="15dp"
+        android:layout_marginBottom="20dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Blood Pressure (e.g., 120/80)"
+            android:textColor="#ffffff"
+            android:textSize="14sp"
+            android:paddingLeft="17dp"
+            android:layout_marginBottom="5dp"/>
+
+        <EditText
+            android:id="@+id/bpInput"
+            android:layout_width="350dp"
+            android:layout_height="50dp"
+            android:background="#ffffff"
+            android:textColor="#000000"
+            android:hint="Systolic/Diastolic"
+            android:textColorHint="#888888"
+            android:paddingLeft="15dp"
+            android:inputType="text"
+            android:layout_marginBottom="20dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="BMI Category (Calculated/Input)"
+            android:textColor="#ffffff"
+            android:textSize="14sp"
+            android:paddingLeft="17dp"
+            android:layout_marginBottom="5dp"/>
+
+        <EditText
+            android:id="@+id/bmiInput"
+            android:layout_width="350dp"
+            android:layout_height="50dp"
+            android:background="#ffffff"
+            android:textColor="#000000"
+            android:hint="Normal / Overweight / Obese"
+            android:textColorHint="#888888"
+            android:paddingLeft="15dp"
+            android:inputType="text"
+            android:layout_marginBottom="20dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Daily Steps"
+            android:textColor="#ffffff"
+            android:textSize="14sp"
+            android:paddingLeft="17dp"
+            android:layout_marginBottom="5dp"/>
+
+        <EditText
+            android:id="@+id/stepsInput"
+            android:layout_width="350dp"
+            android:layout_height="50dp"
+            android:background="#ffffff"
+            android:textColor="#000000"
+            android:hint="e.g., 6000"
+            android:textColorHint="#888888"
+            android:paddingLeft="15dp"
+            android:inputType="number"
+            android:layout_marginBottom="20dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Heart Rate"
+            android:textColor="#ffffff"
+            android:textSize="14sp"
+            android:paddingLeft="17dp"
+            android:layout_marginBottom="5dp"/>
+
+        <EditText
+            android:id="@+id/heartRateInput"
+            android:layout_width="350dp"
+            android:layout_height="50dp"
+            android:background="#ffffff"
+            android:textColor="#000000"
+            android:hint="e.g., 72"
+            android:textColorHint="#888888"
+            android:paddingLeft="15dp"
+            android:inputType="number"
+            android:layout_marginBottom="20dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Sleep Duration (Hours)"
+            android:textColor="#ffffff"
+            android:textSize="14sp"
+            android:paddingLeft="17dp"
+            android:layout_marginBottom="5dp"/>
+
+        <EditText
+            android:id="@+id/sleepDurationInput"
+            android:layout_width="350dp"
+            android:layout_height="50dp"
+            android:background="#ffffff"
+            android:textColor="#000000"
+            android:hint="e.g., 7.5"
+            android:textColorHint="#888888"
+            android:paddingLeft="15dp"
+            android:inputType="numberDecimal"
+            android:layout_marginBottom="40dp"/>
+
+        <Button
+            android:id="@+id/btnSubmitApnea"
+            android:layout_width="350dp"
+            android:layout_height="60dp"
+            android:text="View Analysis"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:textSize="18sp"
+            android:backgroundTint="#7C3AED"
+            android:layout_marginBottom="20dp"/>
+
+    </LinearLayout>
+</ScrollView>
