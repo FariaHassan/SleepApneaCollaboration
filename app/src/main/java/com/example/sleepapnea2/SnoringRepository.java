@@ -19,7 +19,7 @@ public class SnoringRepository {
     private final ExecutorService   executor = Executors.newSingleThreadExecutor();
 
     public SnoringRepository(Context context) {
-        AppDatabase db   = AppDatabase.getInstance(context);
+        AppDatabaseSnoring db   = AppDatabaseSnoring.getInstance(context);
         episodeDao       = db.episodeDao();
         summaryDao       = db.summaryDao();
         audioProcessor   = new AudioProcessor(context);

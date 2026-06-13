@@ -1,9 +1,25 @@
 <resources>
     <string name="app_name">My App</string>
-
+    <string name="snoring_risk_analysis">Sleep Snoring Risk Analysis</string>
+    <string name="history">History</string>
+    <string name="episodes_count">12</string>
+    <string name="episodes_label">Episodes</string>
+    <string name="duration_value">18m</string>
+    <string name="duration_label">Duration</string>
+    <string name="intensity_value">Med</string>
+    <string name="intensity_label">Intensity</string>
+    <string name="timeline_label">Timeline:</string>
+    <string name="time_01_20">01:20</string>
+    <string name="time_02_10">02:10</string>
+    <string name="time_03_40">03:40</string>
+    <string name="mild_snoring">Mild Snoring</string>
+    <string name="snoring">Snoring</string>
+    <string name="home">Home</string>
+    <string name="insomnia">Insomnia</string>
+    <string name="sleep_apnea">Sleep Apnea</string>
+    <string name="user">User</string>
     <string-array name="gender_array">
         <item>Male</item>
         <item>Female</item>
-
     </string-array>
 </resources>

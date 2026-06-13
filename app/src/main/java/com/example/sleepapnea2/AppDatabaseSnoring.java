@@ -12,18 +12,18 @@ import androidx.room.RoomDatabase;
 )
 public abstract class AppDatabaseSnoring extends RoomDatabase {
 
-    private static volatile AppDatabase INSTANCE;
+    private static volatile AppDatabaseSnoring INSTANCE;
 
     public abstract SnoringEpisodeDao episodeDao();
     public abstract DailySummaryDao   summaryDao();
 
     public static AppDatabaseSnoring getInstance(Context context) {
         if (INSTANCE == null) {
-            synchronized (AppDatabase.class) {
+            synchronized (AppDatabaseSnoring.class) {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(
                             context.getApplicationContext(),
-                            AppDatabase.class,
+                            AppDatabaseSnoring.class,
                             "snoring_db"
                     ).fallbackToDestructiveMigration().build();
                 }
