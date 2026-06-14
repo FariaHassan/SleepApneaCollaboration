@@ -18,14 +18,14 @@
         app:tint="#808080" />
 
     <FrameLayout
-        android:layout_width="match_parent"
+        android:layout_width="350dp"
         android:layout_height="60dp"
         android:layout_marginBottom="20dp"
         android:clipChildren="false">
 
         <View
             android:id="@+id/bmiScaleBar"
-            android:layout_width="match_parent"
+            android:layout_width="350dp"
             android:layout_height="12dp"
             android:layout_gravity="center_vertical"
             android:background="@drawable/bmi_gradient_scale" />
@@ -41,16 +41,18 @@
 
     <EditText
         android:id="@+id/weightInput"
-        android:layout_width="match_parent"
+        android:layout_width="350dp"
         android:layout_height="wrap_content"
         android:hint="Weight (kg)"
+        android:textColor="#000000"
+        android:textColorHint="#808080"
         android:inputType="numberDecimal"
         android:padding="12dp"
         android:layout_marginBottom="10dp"
         android:background="@android:drawable/editbox_background"/>
 
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="350dp"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:layout_marginBottom="20dp">
@@ -60,6 +62,8 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:hint="Feet"
+            android:textColor="#000000"
+            android:textColorHint="#808080"
             android:inputType="number"
             android:padding="12dp"
             android:background="@android:drawable/editbox_background"/>
@@ -69,6 +73,8 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:hint="Inch"
+            android:textColor="#000000"
+            android:textColorHint="#808080"
             android:inputType="number"
             android:padding="12dp"
             android:layout_marginStart="10dp"
@@ -77,7 +83,7 @@
 
     <Button
         android:id="@+id/calculateBtn"
-        android:layout_width="match_parent"
+        android:layout_width="350dp"
         android:layout_height="wrap_content"
         android:text="Calculate"
         android:backgroundTint="#2c3e50"
@@ -89,6 +95,7 @@
         android:layout_height="wrap_content"
         android:text="BMI Result"
         android:textSize="22sp"
+        android:textColor="#000000"
         android:textStyle="bold"
         android:layout_marginTop="20dp"/>
 
@@ -97,11 +104,12 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Status"
+        android:textColor="#000000"
         android:textSize="18sp"
         android:layout_marginTop="5dp"/>
     <Button
         android:id="@+id/btnSubmit"
-        android:layout_width="match_parent"
+        android:layout_width="350dp"
         android:layout_height="wrap_content"
         android:text="Submit"
         android:backgroundTint="#4CAF50"

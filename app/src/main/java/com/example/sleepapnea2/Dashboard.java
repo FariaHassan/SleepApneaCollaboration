@@ -7,10 +7,12 @@ import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
+import android.widget.Button;
 import android.widget.LinearLayout;
-
+import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.GestureDetectorCompat;
+import com.example.sleepapnea2.NotchedNavBar;
 
 public class Dashboard extends AppCompatActivity {
 
@@ -20,6 +22,11 @@ public class Dashboard extends AppCompatActivity {
     private View sidebarTab;
     private boolean isSidebarOpen = false;
     private GestureDetectorCompat gestureDetector;
+
+    // Nav bubble views
+    private View bubbleHome, bubbleInsomnia, bubbleSleepApnea, bubbleUser;
+    private View iconHome, iconInsomnia, iconSleepApnea, iconUser;
+    private NotchedNavBar notchedNavBar;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -89,13 +96,25 @@ public class Dashboard extends AppCompatActivity {
             startActivity(new Intent(Dashboard.this, BMICalculatorActivity.class));
         });
 
+        // Nav bubble references
+        bubbleHome       = findViewById(R.id.bubbleHome);
+        bubbleInsomnia   = findViewById(R.id.bubbleInsomnia);
+        bubbleSleepApnea = findViewById(R.id.bubbleSleepApnea);
+        bubbleUser       = findViewById(R.id.bubbleUser);
+        iconHome         = findViewById(R.id.iconHome);
+        iconInsomnia     = findViewById(R.id.iconInsomnia);
+        iconSleepApnea   = findViewById(R.id.iconSleepApnea);
+        iconUser         = findViewById(R.id.iconUser);
+        notchedNavBar    = findViewById(R.id.notchedNavBar);
+
         // Bottom Navigation
-        findViewById(R.id.btnHome).setOnClickListener(v -> { });
-        findViewById(R.id.btnInsomnia).setOnClickListener(v -> { });
-        findViewById(R.id.btnSleepApnea).setOnClickListener(v ->
-                startActivity(new Intent(this, sleep_apnea_start.class))
-        );
-        findViewById(R.id.btnUser).setOnClickListener(v -> { });
+        findViewById(R.id.btnHome).setOnClickListener(v -> setActiveNav(0));
+        findViewById(R.id.btnInsomnia).setOnClickListener(v -> setActiveNav(1));
+        findViewById(R.id.btnSleepApnea).setOnClickListener(v -> {
+            setActiveNav(2);
+            startActivity(new Intent(this, sleep_apnea_start.class));
+        });
+        findViewById(R.id.btnUser).setOnClickListener(v -> setActiveNav(3));
 
 
     }
@@ -126,6 +145,25 @@ public class Dashboard extends AppCompatActivity {
 
         sidebarOverlay.setAlpha(0f);
         sidebarOverlay.animate().alpha(1f).setDuration(300).start();
+    }
+
+    private void setActiveNav(int index) {
+        View[] bubbles = {bubbleHome, bubbleInsomnia, bubbleSleepApnea, bubbleUser};
+        View[] icons   = {iconHome, iconInsomnia, iconSleepApnea, iconUser};
+        for (int i = 0; i < bubbles.length; i++) {
+            bubbles[i].setVisibility(i == index ? View.VISIBLE : View.GONE);
+            icons[i].setVisibility(i == index ? View.GONE : View.VISIBLE);
+        }
+        // Animate the notch to the new tab
+        if (notchedNavBar != null) notchedNavBar.setActiveIndex(index);
+
+        // Move the active bubble to the correct slot horizontally
+        moveBubbleToSlot(bubbles[index], index);
+    }
+
+    private void moveBubbleToSlot(View bubble, int index) {
+        // Bubble position is handled by layout weight — no extra work needed
+        // The FrameLayout slots handle centering automatically
     }
 
     private void closeSidebar() {

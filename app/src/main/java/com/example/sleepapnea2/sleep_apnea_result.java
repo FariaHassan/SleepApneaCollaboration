@@ -13,6 +13,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -83,12 +84,6 @@ public class sleep_apnea_result extends AppCompatActivity {
         vpRecommendations = findViewById(R.id.vpRecommendations);
         btnHistory = findViewById(R.id.btnHistory);
         btnSnoreMore = findViewById(R.id.btnSnoreMore);
-
-        btnSnoreMore.setOnClickListener(v -> {
-            Intent intent = new Intent(sleep_apnea_result.this, SnoringActivity.class);
-            startActivity(intent);
-        });
-
 
         // Core Model Loader Execution
         try {
