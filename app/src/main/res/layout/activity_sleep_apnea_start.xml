@@ -220,7 +220,7 @@
         android:layout_height="32dp"
         android:layout_gravity="bottom"
         android:layout_marginBottom="44dp"
-        android:src="@drawable/ic_wave"
+        android:src="@drawable/ic_wave_sleep_apnea"
         android:alpha="0.18"
         android:scaleType="fitXY"
         android:contentDescription="@null"/>
