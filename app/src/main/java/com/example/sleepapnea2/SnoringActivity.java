@@ -1,5 +1,6 @@
 package com.example.sleepapnea2;
 
+import android.content.SharedPreferences;
 import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.view.View;
@@ -55,6 +56,8 @@ public class SnoringActivity extends AppCompatActivity {
         bindViews();
         setupViewModel();
         setupPlayButtons();
+        // ADD THIS
+        checkAndRunAnalysis();
 
     }
 
@@ -124,30 +127,42 @@ public class SnoringActivity extends AppCompatActivity {
     // ── Timeline population ──────────────────────────────────────
 
     private void populateTimeline(List<SnoringEpisode> episodes) {
-        if (episodes.isEmpty()) return;
 
-        View[] rows   = { findViewById(R.id.timelineRow1),
-                findViewById(R.id.timelineRow2),
-                findViewById(R.id.timelineRow3) };
-        int[] timeIds = { R.id.tvTime1, R.id.tvTime2, R.id.tvTime3 };
-        int[] lblIds  = { R.id.tvLabel1, R.id.tvLabel2, R.id.tvLabel3 };
+        // Hide all rows first
+        findViewById(R.id.timelineRow1).setVisibility(View.GONE);
+        findViewById(R.id.timelineRow2).setVisibility(View.GONE);
+        findViewById(R.id.timelineRow3).setVisibility(View.GONE);
+
+        if (episodes == null || episodes.isEmpty()) return;
+
+        int[] rowIds  = { R.id.timelineRow1, R.id.timelineRow2, R.id.timelineRow3 };
+        int[] timeIds = { R.id.tvTime1,      R.id.tvTime2,      R.id.tvTime3      };
+        int[] lblIds  = { R.id.tvLabel1,     R.id.tvLabel2,     R.id.tvLabel3     };
 
         SimpleDateFormat hhmm = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
         for (int i = 0; i < Math.min(3, episodes.size()); i++) {
             SnoringEpisode ep = episodes.get(i);
-            if (rows[i] != null) rows[i].setVisibility(View.VISIBLE);
 
+            // Show the row
+            findViewById(rowIds[i]).setVisibility(View.VISIBLE);
+
+            // Set time
             TextView tvTime = findViewById(timeIds[i]);
-            TextView tvLbl  = findViewById(lblIds[i]);
+            tvTime.setText(hhmm.format(new Date(ep.startTimeMs)));
 
-            if (tvTime != null) tvTime.setText(hhmm.format(new Date(ep.startTimeMs)));
-            if (tvLbl  != null) tvLbl.setText(ep.intensity.equals("High") ? "Snoring" : "Mild Snoring");
-        }
-
-        // Hide unused rows
-        for (int i = episodes.size(); i < 3; i++) {
-            if (rows[i] != null) rows[i].setVisibility(View.GONE);
+            // Set label + color based on intensity
+            TextView tvLbl = findViewById(lblIds[i]);
+            if (ep.intensity.equals("High")) {
+                tvLbl.setText("Snoring");
+                tvLbl.setTextColor(android.graphics.Color.parseColor("#FF6B6B"));
+            } else if (ep.intensity.equals("Medium")) {
+                tvLbl.setText("Mild Snoring");
+                tvLbl.setTextColor(android.graphics.Color.parseColor("#FFCC66"));
+            } else {
+                tvLbl.setText("Mild Snoring");
+                tvLbl.setTextColor(android.graphics.Color.parseColor("#FFCC66"));
+            }
         }
     }
 
@@ -264,7 +279,28 @@ public class SnoringActivity extends AppCompatActivity {
         barChart.animateY(800);
         barChart.invalidate();
     }
+    private void checkAndRunAnalysis() {
+        SharedPreferences prefs = getSharedPreferences("SleepPrefs", MODE_PRIVATE);
 
+        boolean recordingReady = prefs.getBoolean("recording_ready", false);
+        String  wavPath        = prefs.getString("last_wav_path",    null);
+        long    startMs        = prefs.getLong("recording_start_ms", 0);
+        float   durationSec   = prefs.getFloat("sleep_duration_sec", 0);
+
+        if (recordingReady && wavPath != null) {
+            // New recording exists → run analysis
+            Toast.makeText(this, "Analysing your sleep...", Toast.LENGTH_SHORT).show();
+            startAnalysis(wavPath, startMs, durationSec);
+
+            // Clear flag so it doesn't re-run next time
+            prefs.edit().putBoolean("recording_ready", false).apply();
+
+        } else {
+            // No new recording → load previous results from Room DB
+            // LiveData in setupViewModel() handles this automatically
+            Toast.makeText(this, "Showing previous results", Toast.LENGTH_SHORT).show();
+        }
+    }
     // ── Comparison card ──────────────────────────────────────────
 
     private void populateComparison(SnoringViewModel.ComparisonResult cmp) {

@@ -27,6 +27,7 @@ public class SleepDurationActivity extends AppCompatActivity {
     private boolean isTracking = false;
 
     private SharedPreferences sharedPreferences;
+    private SleepRecorder recorder = new SleepRecorder(); // add this at the top of your Activity class
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,9 +47,17 @@ public class SleepDurationActivity extends AppCompatActivity {
         restoreTrackingState();
 
         // --- ১. ওয়ান-ট্যাপ লাইভ ট্র্যাকিং লজিক (সম্পূর্ণ আলাদা লেআউট টেক্সট) ---
+        // ── ADD HERE ─────────────────────────────────────────────
+        if (androidx.core.content.ContextCompat.checkSelfPermission(this,
+                android.Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            androidx.core.app.ActivityCompat.requestPermissions(this,
+                    new String[]{android.Manifest.permission.RECORD_AUDIO}, 100);
+        }
+
         btnLiveTrack.setOnClickListener(v -> {
             if (!isTracking) {
-                // স্লিপ ট্র্যাকিং শুরু
+
                 long startTime = System.currentTimeMillis();
 
                 Calendar cal = Calendar.getInstance();
@@ -61,10 +70,22 @@ public class SleepDurationActivity extends AppCompatActivity {
                         .putString("SAVED_LIVE_STATUS_STR", liveBedtimeText)
                         .apply();
 
+                // Saves to app's private cache — not visible in Files app
+                String wavPath = getCacheDir() + "/sleep_" + startTime + ".wav";
+                recorder.startRecording(wavPath);
+                sharedPreferences.edit()
+                        .putString("last_wav_path",    wavPath)
+                        .putLong("recording_start_ms", startTime)
+                        .putBoolean("recording_ready", false)
+                        .apply();
+
+                Toast.makeText(this, "🎙 Recording started...", Toast.LENGTH_SHORT).show();
+
                 isTracking = true;
                 setTrackingUI(true);
+
             } else {
-                // স্লিপ ট্র্যাকিং শেষ
+
                 long startTime = sharedPreferences.getLong("START_TIME", 0);
                 long endTime = System.currentTimeMillis();
 
@@ -73,12 +94,11 @@ public class SleepDurationActivity extends AppCompatActivity {
                     long diffInMillis = endTime - startTime;
                     finalSleepDuration = (float) diffInMillis / (1000 * 60 * 60);
 
-                    if (finalSleepDuration < 0.05f) finalSleepDuration = 0.1f; // টেস্ট সেফগার্ড
+                    if (finalSleepDuration < 0.05f) finalSleepDuration = 0.1f;
 
                     tvCalculatedDuration.setText(String.format(Locale.getDefault(), "Total Sleep: %.1f hrs", finalSleepDuration));
                     sharedPreferences.edit().putFloat("GLOBAL_SLEEP_DURATION", finalSleepDuration).apply();
 
-                    // শুরুর টাইমটা মেমোরি থেকে এনে ফাইনাল স্ট্যাটাস টেক্সট তৈরি করা
                     String savedBedStr = sharedPreferences.getString("SAVED_LIVE_STATUS_STR", "");
                     if (savedBedStr.contains(" (Tracking...)")) {
                         savedBedStr = savedBedStr.replace(" (Tracking...)", "");
@@ -94,6 +114,21 @@ public class SleepDurationActivity extends AppCompatActivity {
                         .putBoolean("IS_TRACKING", false)
                         .putString("SAVED_LIVE_STATUS_STR", liveStatusFinal)
                         .apply();
+
+                if (recorder.isRecording()) {
+                    SleepRecorder.StopResult result = recorder.stopRecording();
+                    sharedPreferences.edit()
+                            .putString("last_wav_path",     result.wavPath)
+                            .putLong("recording_start_ms",  result.recordingStartMs)
+                            .putFloat("sleep_duration_sec", result.durationSec)
+                            .putBoolean("recording_ready",  true)
+                            .apply();
+
+                    Toast.makeText(this, "✅ Sleep recorded! Check Snoring section for results.", Toast.LENGTH_LONG).show();
+
+                    // Auto delete after analysis is done — add this after SnoringActivity finishes analysis
+                    // new java.io.File(result.wavPath).delete();
+                }
 
                 isTracking = false;
                 setTrackingUI(false);

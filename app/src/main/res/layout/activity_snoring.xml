@@ -91,7 +91,7 @@
                         android:id="@+id/tvRiskLevel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Moderate"
+                        android:text="--"
                         android:textColor="#FF6B6B"
                         android:textSize="22sp"
                         android:textStyle="bold"
@@ -101,7 +101,7 @@
                         android:id="@+id/tvRiskScore"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Score: 64 / 100"
+                        android:text="Score: -- / 100"
                         android:textColor="#66FFFFFF"
                         android:textSize="12sp"
                         android:layout_marginTop="2dp" />
@@ -145,7 +145,7 @@
                         android:id="@+id/tvEpisodes"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/episodes_count"
+                        android:text="0"
                         android:textColor="#000000"
                         android:textSize="20sp"
                         android:textStyle="bold"
@@ -182,7 +182,7 @@
                         android:id="@+id/tvDuration"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/duration_value"
+                        android:text="0"
                         android:textColor="#000000"
                         android:textSize="20sp"
                         android:textStyle="bold"
@@ -218,7 +218,7 @@
                         android:id="@+id/tvIntensity"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/intensity_value"
+                        android:text="-"
                         android:textColor="#000000"
                         android:textSize="20sp"
                         android:textStyle="bold"
@@ -268,7 +268,7 @@
                         android:id="@+id/tvTime1"
                         android:layout_width="70dp"
                         android:layout_height="wrap_content"
-                        android:text="@string/time_01_20"
+                        android:text="--:--"
                         android:textSize="16sp"
                         android:textColor="#FFFFFF" />
 
@@ -290,7 +290,7 @@
                             android:id="@+id/tvLabel1"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/mild_snoring"
+                            android:text="--"
                             android:textColor="#FFCC66"
                             android:layout_marginStart="8dp" />
 
@@ -321,7 +321,7 @@
                         android:id="@+id/tvTime2"
                         android:layout_width="70dp"
                         android:layout_height="wrap_content"
-                        android:text="@string/time_02_10"
+                        android:text="--:--"
                         android:textSize="16sp"
                         android:textColor="#FFFFFF" />
 
@@ -343,7 +343,7 @@
                             android:id="@+id/tvLabel2"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/snoring"
+                            android:text="--"
                             android:textColor="#FF6B6B"
                             android:layout_marginStart="8dp" />
 
@@ -375,7 +375,7 @@
                         android:id="@+id/tvTime3"
                         android:layout_width="70dp"
                         android:layout_height="wrap_content"
-                        android:text="@string/time_03_40"
+                        android:text="--:--"
                         android:textSize="16sp"
                         android:textColor="#FFFFFF" />
 
@@ -397,7 +397,7 @@
                             android:id="@+id/tvLabel3"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/mild_snoring"
+                            android:text="--"
                             android:textColor="#FFCC66"
                             android:layout_marginStart="8dp" />
 
