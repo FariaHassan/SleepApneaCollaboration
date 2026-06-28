@@ -21,7 +21,7 @@ import java.nio.channels.FileChannel;
  *   train_std        : 16.601
  *
  * Input  → float32[1, 64, 44, 1]  (normalised log-mel spectrogram)
- * Output → float32[1, 1]          (sigmoid probability: snoring likelihood)
+ * Output → float32[1, 2]          (softmax probabilities: [non-snoring, snoring])
  */
 public class SnoringInferenceEngine {
 
@@ -69,10 +69,10 @@ public class SnoringInferenceEngine {
         float[][] melSpec = computeLogMelSpectrogram(pcmSamples);
         ByteBuffer inputBuffer = specToByteBuffer(melSpec);
 
-        float[][] output = new float[1][1];
+        float[][] output = new float[1][2];
         interpreter.run(inputBuffer, output);
 
-        return output[0][0]; // sigmoid probability
+        return output[0][1]; // return snoring probability
     }
 
     public boolean isSnoring(float[] pcmSamples) {
