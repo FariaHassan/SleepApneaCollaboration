@@ -26,25 +26,17 @@ import java.nio.channels.FileChannel;
 public class SnoringInferenceEngine {
 
     private static final String TAG        = "SnoringEngine";
-    private static final String MODEL_FILE = "snoring_detector.tflite";
 
-    // Model meta (from snoring_model_meta.json)
-    public static final int   TARGET_SR         = 22050;
-    public static final int   SAMPLES_PER_CLIP  = 22050; // 1 second
-    public static final int   MEL_BINS          = 64;
-    public static final int   TIME_FRAMES       = 44;
-    public static final float TRAIN_MEAN        = -35.12924575805664f;
-    public static final float TRAIN_STD         = 16.60121726989746f;
     public static final float SNORING_THRESHOLD = 0.50f; // tune if needed
 
-    // FFT / mel-spectrogram parameters
-    private static final int   N_FFT      = 2048;
-    private static final int   HOP_LENGTH = 512;   // 22050/512 ≈ 43 frames → padded to 44
-    private static final float F_MIN      = 50f;
-    private static final float F_MAX      = 11025f; // Nyquist at 22050 Hz
+    private static final String YAMNET_MODEL = "yamnet.tflite";
+    private static final String CLASSIFIER_MODEL = "classifier.tflite";
 
-    private Interpreter interpreter;
+    public static final int TARGET_SR = 16000;
+    public static final int SAMPLES_PER_CLIP = 16000;
 
+    private Interpreter yamnetInterpreter;
+    private Interpreter classifierInterpreter;
     public SnoringInferenceEngine(Context context) {
         try {
             MappedByteBuffer modelBuffer = loadModelFile(context);
