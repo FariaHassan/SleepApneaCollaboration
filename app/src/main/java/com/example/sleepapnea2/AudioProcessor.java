@@ -72,26 +72,46 @@ public class AudioProcessor {
 
         // ── Step 1: slide window, collect snoring intervals ─────
         List<long[]> snoringWindows = new ArrayList<>(); // [startMs, endMs, peakAmp, confidence*1000]
-
+        int snoringCount = 0;
         for (int offset = 0; offset + clipSize <= totalSamples; offset += HOP_SAMPLES) {
             float[] clip = Arrays.copyOfRange(pcm, offset, offset + clipSize);
 
             float confidence = engine.predict(clip);
+
+            Log.d(TAG, "Window confidence = " + confidence);
+
             if (confidence >= SnoringInferenceEngine.SNORING_THRESHOLD) {
+
+                snoringCount++;
+
+                Log.d(TAG, "SNORING DETECTED!");
+
                 long windowStartMs = recordingStartMs + (long)(offset / (float) SnoringInferenceEngine.TARGET_SR * 1000);
                 long windowEndMs   = windowStartMs + 1000;
-                float peak         = peakAmplitude(clip);
-                float avg          = avgAmplitude(clip);
+
+                Log.d(TAG,
+                        "Start: " + windowStartMs +
+                                " End: " + windowEndMs +
+                                " Confidence: " + confidence);
+
+                float peak = peakAmplitude(clip);
+                float avg  = avgAmplitude(clip);
+
                 snoringWindows.add(new long[]{
-                    windowStartMs,
-                    windowEndMs,
-                    (long)(peak * 1_000_000),
-                    (long)(avg  * 1_000_000),
-                    (long)(confidence * 1_000_000)
+                        windowStartMs,
+                        windowEndMs,
+                        (long)(peak * 1_000_000),
+                        (long)(avg * 1_000_000),
+                        (long)(confidence * 1_000_000)
                 });
             }
-        }
 
+
+        }
+        Log.d(TAG, "TOTAL SNORING WINDOWS: " + snoringCount);
+        Log.d(TAG, "==================================");
+        Log.d(TAG, "TOTAL SNORING WINDOWS = " + snoringCount);
+        Log.d(TAG, "==================================");
         if (snoringWindows.isEmpty()) return episodes;
 
         // ── Step 2: merge consecutive windows into episodes ─────

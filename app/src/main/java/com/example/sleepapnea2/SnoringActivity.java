@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.github.mikephil.charting.charts.BarChart;
 import com.github.mikephil.charting.components.XAxis;
+import com.github.mikephil.charting.components.YAxis;
 import com.github.mikephil.charting.data.*;
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
 import com.example.sleepapnea2.R;
@@ -169,6 +170,16 @@ public class SnoringActivity extends AppCompatActivity {
     // ── Dashboard population ─────────────────────────────────────
 
     private void populateDashboard(DailySummary summary) {
+        if (summary.totalEpisodes == 0) {
+
+            tvRiskLevel.setText("NO SNORING DETECTED");
+            tvRiskScore.setText("Score: 0 / 100");
+            tvEpisodes.setText("0");
+            tvDuration.setText("0m");
+            tvIntensity.setText("-");
+
+            return;
+        }
         // Stat cards
         tvEpisodes.setText(String.valueOf(summary.totalEpisodes));
 
@@ -274,7 +285,25 @@ public class SnoringActivity extends AppCompatActivity {
         xAxis.setGranularity(1f);
         xAxis.setDrawGridLines(false);
 
-        barChart.getAxisLeft().setTextColor(android.graphics.Color.WHITE);
+        // Find the max episode count to set a clean upper bound
+        int maxEpisodes = 0;
+        for (DailySummary s : ordered) {
+            if (s.totalEpisodes > maxEpisodes) maxEpisodes = s.totalEpisodes;
+        }
+
+// Round up to nearest 5 and add headroom (+5)
+        int axisMax = ((maxEpisodes / 5) + 1) * 5 + 5;
+        if (axisMax < 10) axisMax = 10; // minimum sensible range when all zeros
+
+        YAxis leftAxis = barChart.getAxisLeft();
+        leftAxis.setAxisMinimum(0f);           // forces 0 as the floor — no negatives
+        leftAxis.setAxisMaximum(axisMax);      // highest value + 5 headroom
+        leftAxis.setGranularity(5f);           // forces steps of 5 (0,5,10,15,20...)
+        leftAxis.setLabelCount(  (axisMax / 5) + 1, true );
+        leftAxis.setTextColor(android.graphics.Color.WHITE);
+        leftAxis.setDrawGridLines(true);
+        leftAxis.setGridColor(android.graphics.Color.parseColor("#22FFFFFF"));
+
         barChart.getAxisRight().setEnabled(false);
         barChart.animateY(800);
         barChart.invalidate();
