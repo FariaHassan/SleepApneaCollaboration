@@ -7,7 +7,7 @@ import java.nio.ByteOrder;
 public class SleepRecorder {
 
     private static final String TAG         = "SleepRecorder";
-    private static final int    SAMPLE_RATE = 22050;
+    private static final int SAMPLE_RATE = 16000;
     private static final int    CHANNEL     = android.media.AudioFormat.CHANNEL_IN_MONO;
     private static final int    ENCODING    = android.media.AudioFormat.ENCODING_PCM_16BIT;
 

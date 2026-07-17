@@ -44,10 +44,29 @@ public class SnoringInferenceEngine {
             MappedByteBuffer yamnetBuffer     = loadModelFile(context, YAMNET_MODEL);
             MappedByteBuffer classifierBuffer = loadModelFile(context, CLASSIFIER_MODEL);
 
-            yamnetInterpreter     = new Interpreter(yamnetBuffer,     options);
+            yamnetInterpreter     = new Interpreter(yamnetBuffer, options);
             classifierInterpreter = new Interpreter(classifierBuffer, options);
 
             Log.d(TAG, "✅ Both models loaded successfully");
+
+            // ===== YAMNet Information =====
+            Log.d(TAG, "Input Tensor Count: " + yamnetInterpreter.getInputTensorCount());
+
+            for (int i = 0; i < yamnetInterpreter.getInputTensorCount(); i++) {
+                Log.d(TAG,
+                        "Input " + i +
+                                " shape=" + java.util.Arrays.toString(yamnetInterpreter.getInputTensor(i).shape()) +
+                                " type=" + yamnetInterpreter.getInputTensor(i).dataType());
+            }
+
+            Log.d(TAG, "Output Tensor Count: " + yamnetInterpreter.getOutputTensorCount());
+
+            for (int i = 0; i < yamnetInterpreter.getOutputTensorCount(); i++) {
+                Log.d(TAG,
+                        "Output " + i +
+                                " shape=" + java.util.Arrays.toString(yamnetInterpreter.getOutputTensor(i).shape()));
+            }
+
         } catch (IOException e) {
             Log.e(TAG, "❌ Failed to load model", e);
         }

@@ -33,6 +33,7 @@ android {
     // FIXED: AAPT Options block added for Kotlin DSL to prevent model file compression
     androidResources {
         noCompress.add("tflite")
+        
     }
 
     compileOptions {
