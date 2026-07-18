@@ -76,6 +76,11 @@ public class AudioProcessor {
         for (int offset = 0; offset + clipSize <= totalSamples; offset += HOP_SAMPLES) {
             float[] clip = Arrays.copyOfRange(pcm, offset, offset + clipSize);
 
+            // DEBUG: check if audio window has actual sound
+            float maxAmp = 0f;
+            for (float s : clip) maxAmp = Math.max(maxAmp, Math.abs(s));
+            Log.d(TAG, "Window offset=" + offset + " maxAmplitude=" + maxAmp);
+
             float confidence = engine.predict(clip);
 
             Log.d(TAG, "Window confidence = " + confidence);

@@ -112,7 +112,15 @@ public class SnoringActivity extends AppCompatActivity {
             populateBarChart(summaries);
 
             SnoringViewModel.ComparisonResult cmp = viewModel.buildComparison(summaries);
-            if (cmp != null) populateComparison(cmp);
+            if (cmp != null) {
+                populateComparison(cmp);
+            } else {
+                // Only 1 day of data — show today vs 0
+                tvYesterdayHigh.setText("0 High Episodes");
+                tvYesterdayMid.setText("0 Mid Episodes");
+                tvTodayHigh.setText(summaries.get(0).highEpisodes + " High Episodes");
+                tvTodayMid.setText(summaries.get(0).mediumEpisodes + " Mid Episodes");
+            }
         });
 
         // Analysis state (show loading / toast)
@@ -183,8 +191,12 @@ public class SnoringActivity extends AppCompatActivity {
         // Stat cards
         tvEpisodes.setText(String.valueOf(summary.totalEpisodes));
 
-        int totalMin = (int)(summary.totalSnoringDurationSec / 60);
-        tvDuration.setText(totalMin + "m");
+        if (summary.totalSnoringDurationSec < 60) {
+            tvDuration.setText((int) summary.totalSnoringDurationSec + "s");
+        } else {
+            int totalMin = (int)(summary.totalSnoringDurationSec / 60);
+            tvDuration.setText(totalMin + "m");
+        }
 
         // Intensity: show dominant level
         String dominant = "Low";
@@ -195,7 +207,9 @@ public class SnoringActivity extends AppCompatActivity {
         tvIntensity.setText(dominant);
 
         // Risk ring + level
-        float riskScore = summary.highestConfidence * 100f;
+        float riskScore = Math.min(summary.highestConfidence * 100f, 95f);
+
+// cap at 95 so 100% is only shown for extreme cases
         tvRiskScore.setText("Score: " + (int) riskScore + " / 100");
 
         if (riskScore >= 80) {
