@@ -1,5 +1,6 @@
 package com.example.sleepapnea2;
 
+import android.content.SharedPreferences;
 import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.view.View;
@@ -11,6 +12,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.github.mikephil.charting.charts.BarChart;
 import com.github.mikephil.charting.components.XAxis;
+import com.github.mikephil.charting.components.YAxis;
 import com.github.mikephil.charting.data.*;
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
 import com.example.sleepapnea2.R;
@@ -55,6 +57,8 @@ public class SnoringActivity extends AppCompatActivity {
         bindViews();
         setupViewModel();
         setupPlayButtons();
+        // ADD THIS
+        checkAndRunAnalysis();
 
     }
 
@@ -108,7 +112,15 @@ public class SnoringActivity extends AppCompatActivity {
             populateBarChart(summaries);
 
             SnoringViewModel.ComparisonResult cmp = viewModel.buildComparison(summaries);
-            if (cmp != null) populateComparison(cmp);
+            if (cmp != null) {
+                populateComparison(cmp);
+            } else {
+                // Only 1 day of data — show today vs 0
+                tvYesterdayHigh.setText("0 High Episodes");
+                tvYesterdayMid.setText("0 Mid Episodes");
+                tvTodayHigh.setText(summaries.get(0).highEpisodes + " High Episodes");
+                tvTodayMid.setText(summaries.get(0).mediumEpisodes + " Mid Episodes");
+            }
         });
 
         // Analysis state (show loading / toast)
@@ -124,41 +136,67 @@ public class SnoringActivity extends AppCompatActivity {
     // ── Timeline population ──────────────────────────────────────
 
     private void populateTimeline(List<SnoringEpisode> episodes) {
-        if (episodes.isEmpty()) return;
 
-        View[] rows   = { findViewById(R.id.timelineRow1),
-                findViewById(R.id.timelineRow2),
-                findViewById(R.id.timelineRow3) };
-        int[] timeIds = { R.id.tvTime1, R.id.tvTime2, R.id.tvTime3 };
-        int[] lblIds  = { R.id.tvLabel1, R.id.tvLabel2, R.id.tvLabel3 };
+        // Hide all rows first
+        findViewById(R.id.timelineRow1).setVisibility(View.GONE);
+        findViewById(R.id.timelineRow2).setVisibility(View.GONE);
+        findViewById(R.id.timelineRow3).setVisibility(View.GONE);
+
+        if (episodes == null || episodes.isEmpty()) return;
+
+        int[] rowIds  = { R.id.timelineRow1, R.id.timelineRow2, R.id.timelineRow3 };
+        int[] timeIds = { R.id.tvTime1,      R.id.tvTime2,      R.id.tvTime3      };
+        int[] lblIds  = { R.id.tvLabel1,     R.id.tvLabel2,     R.id.tvLabel3     };
 
         SimpleDateFormat hhmm = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
         for (int i = 0; i < Math.min(3, episodes.size()); i++) {
             SnoringEpisode ep = episodes.get(i);
-            if (rows[i] != null) rows[i].setVisibility(View.VISIBLE);
 
+            // Show the row
+            findViewById(rowIds[i]).setVisibility(View.VISIBLE);
+
+            // Set time
             TextView tvTime = findViewById(timeIds[i]);
-            TextView tvLbl  = findViewById(lblIds[i]);
+            tvTime.setText(hhmm.format(new Date(ep.startTimeMs)));
 
-            if (tvTime != null) tvTime.setText(hhmm.format(new Date(ep.startTimeMs)));
-            if (tvLbl  != null) tvLbl.setText(ep.intensity.equals("High") ? "Snoring" : "Mild Snoring");
-        }
-
-        // Hide unused rows
-        for (int i = episodes.size(); i < 3; i++) {
-            if (rows[i] != null) rows[i].setVisibility(View.GONE);
+            // Set label + color based on intensity
+            TextView tvLbl = findViewById(lblIds[i]);
+            if (ep.intensity.equals("High")) {
+                tvLbl.setText("Snoring");
+                tvLbl.setTextColor(android.graphics.Color.parseColor("#FF6B6B"));
+            } else if (ep.intensity.equals("Medium")) {
+                tvLbl.setText("Mild Snoring");
+                tvLbl.setTextColor(android.graphics.Color.parseColor("#FFCC66"));
+            } else {
+                tvLbl.setText("Mild Snoring");
+                tvLbl.setTextColor(android.graphics.Color.parseColor("#FFCC66"));
+            }
         }
     }
 
     // ── Dashboard population ─────────────────────────────────────
 
     private void populateDashboard(DailySummary summary) {
+        if (summary.totalEpisodes == 0) {
+
+            tvRiskLevel.setText("NO SNORING DETECTED");
+            tvRiskScore.setText("Score: 0 / 100");
+            tvEpisodes.setText("0");
+            tvDuration.setText("0m");
+            tvIntensity.setText("-");
+
+            return;
+        }
         // Stat cards
         tvEpisodes.setText(String.valueOf(summary.totalEpisodes));
 
-        int totalMin = (int)(summary.totalSnoringDurationSec / 60);
-        tvDuration.setText(totalMin + "m");
+        if (summary.totalSnoringDurationSec < 60) {
+            tvDuration.setText((int) summary.totalSnoringDurationSec + "s");
+        } else {
+            int totalMin = (int)(summary.totalSnoringDurationSec / 60);
+            tvDuration.setText(totalMin + "m");
+        }
 
         // Intensity: show dominant level
         String dominant = "Low";
@@ -169,7 +207,9 @@ public class SnoringActivity extends AppCompatActivity {
         tvIntensity.setText(dominant);
 
         // Risk ring + level
-        float riskScore = summary.highestConfidence * 100f;
+        float riskScore = Math.min(summary.highestConfidence * 100f, 95f);
+
+// cap at 95 so 100% is only shown for extreme cases
         tvRiskScore.setText("Score: " + (int) riskScore + " / 100");
 
         if (riskScore >= 80) {
@@ -259,12 +299,51 @@ public class SnoringActivity extends AppCompatActivity {
         xAxis.setGranularity(1f);
         xAxis.setDrawGridLines(false);
 
-        barChart.getAxisLeft().setTextColor(android.graphics.Color.WHITE);
+        // Find the max episode count to set a clean upper bound
+        int maxEpisodes = 0;
+        for (DailySummary s : ordered) {
+            if (s.totalEpisodes > maxEpisodes) maxEpisodes = s.totalEpisodes;
+        }
+
+// Round up to nearest 5 and add headroom (+5)
+        int axisMax = ((maxEpisodes / 5) + 1) * 5 + 5;
+        if (axisMax < 10) axisMax = 10; // minimum sensible range when all zeros
+
+        YAxis leftAxis = barChart.getAxisLeft();
+        leftAxis.setAxisMinimum(0f);           // forces 0 as the floor — no negatives
+        leftAxis.setAxisMaximum(axisMax);      // highest value + 5 headroom
+        leftAxis.setGranularity(5f);           // forces steps of 5 (0,5,10,15,20...)
+        leftAxis.setLabelCount(  (axisMax / 5) + 1, true );
+        leftAxis.setTextColor(android.graphics.Color.WHITE);
+        leftAxis.setDrawGridLines(true);
+        leftAxis.setGridColor(android.graphics.Color.parseColor("#22FFFFFF"));
+
         barChart.getAxisRight().setEnabled(false);
         barChart.animateY(800);
         barChart.invalidate();
     }
+    private void checkAndRunAnalysis() {
+        SharedPreferences prefs = getSharedPreferences("SleepPrefs", MODE_PRIVATE);
 
+        boolean recordingReady = prefs.getBoolean("recording_ready", false);
+        String  wavPath        = prefs.getString("last_wav_path",    null);
+        long    startMs        = prefs.getLong("recording_start_ms", 0);
+        float   durationSec   = prefs.getFloat("sleep_duration_sec", 0);
+
+        if (recordingReady && wavPath != null) {
+            // New recording exists → run analysis
+            Toast.makeText(this, "Analysing your sleep...", Toast.LENGTH_SHORT).show();
+            startAnalysis(wavPath, startMs, durationSec);
+
+            // Clear flag so it doesn't re-run next time
+            prefs.edit().putBoolean("recording_ready", false).apply();
+
+        } else {
+            // No new recording → load previous results from Room DB
+            // LiveData in setupViewModel() handles this automatically
+            Toast.makeText(this, "Showing previous results", Toast.LENGTH_SHORT).show();
+        }
+    }
     // ── Comparison card ──────────────────────────────────────────
 
     private void populateComparison(SnoringViewModel.ComparisonResult cmp) {

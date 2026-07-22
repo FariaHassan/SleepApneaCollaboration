@@ -1,0 +1,10 @@
+{
+  "sample_rate": 16000,
+  "window_sec": 1.0,
+  "hop_sec": 0.5,
+  "detection_threshold": 0.5,
+  "smooth_k": 3,
+  "bridge_gap_sec": 2.0,
+  "intensity_light_max_dB": -26.7572021484375,
+  "intensity_moderate_max_dB": -16.70707130432129
+}

@@ -4,7 +4,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/snoring_bg">
 
-    <!-- ===== TOP BAR (improved: pill History button, cleaner padding) ===== -->
+    <!-- ===== TOP BAR ===== -->
     <LinearLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
@@ -29,7 +29,6 @@
             android:textStyle="bold"
             android:padding="6dp" />
 
-        <!-- Pill-shaped History button (replaces old square button) -->
         <TextView
             android:id="@+id/btnHome1"
             android:layout_width="wrap_content"
@@ -50,7 +49,6 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_below="@id/topBar"
-
         android:fillViewport="true"
         android:scrollbars="none">
 
@@ -60,7 +58,7 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- ===== RISK BANNER (NEW) ===== -->
+            <!-- ===== PROBABLE RISK BANNER ===== -->
             <LinearLayout
                 android:id="@+id/riskBanner"
                 android:layout_width="match_parent"
@@ -78,22 +76,23 @@
                     android:layout_weight="1"
                     android:orientation="vertical">
 
+                    <!-- CHANGED: id added, smaller font, "PROBABLE RISK LEVEL" text -->
                     <TextView
+                        android:id="@+id/tvRiskBannerLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="RISK LEVEL"
-                        android:textColor="#99FFFFFF"
-                        android:textSize="10sp"
-                        android:textStyle="bold"
-                        android:letterSpacing="0.1" />
+                        android:text="PROBABLE RISK LEVEL"
+                        android:textColor="#80FFFFFF"
+                        android:textSize="9sp"
+                        android:letterSpacing="0.08" />
 
                     <TextView
                         android:id="@+id/tvRiskLevel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Moderate"
+                        android:text="--"
                         android:textColor="#FF6B6B"
-                        android:textSize="22sp"
+                        android:textSize="18sp"
                         android:textStyle="bold"
                         android:layout_marginTop="2dp" />
 
@@ -101,14 +100,13 @@
                         android:id="@+id/tvRiskScore"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Score: 64 / 100"
+                        android:text="Est. Score: -- / 100"
                         android:textColor="#66FFFFFF"
                         android:textSize="12sp"
                         android:layout_marginTop="2dp" />
 
                 </LinearLayout>
 
-                <!-- Ring chart: configure as donut PieChart in Java -->
                 <com.github.mikephil.charting.charts.PieChart
                     android:id="@+id/riskRingChart"
                     android:layout_width="62dp"
@@ -116,7 +114,7 @@
 
             </LinearLayout>
 
-            <!-- ===== 3 STAT CARDS (improved: icons + card background) ===== -->
+            <!-- ===== 3 STAT CARDS ===== -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -145,7 +143,7 @@
                         android:id="@+id/tvEpisodes"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/episodes_count"
+                        android:text="0"
                         android:textColor="#000000"
                         android:textSize="20sp"
                         android:textStyle="bold"
@@ -175,14 +173,13 @@
                         android:layout_width="18dp"
                         android:layout_height="18dp"
                         android:src="@drawable/ic_clock"
-
                         android:contentDescription="@string/duration_label" />
 
                     <TextView
                         android:id="@+id/tvDuration"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/duration_value"
+                        android:text="0"
                         android:textColor="#000000"
                         android:textSize="20sp"
                         android:textStyle="bold"
@@ -211,14 +208,13 @@
                         android:layout_width="18dp"
                         android:layout_height="18dp"
                         android:src="@drawable/ic_activity"
-
                         android:contentDescription="@string/intensity_label" />
 
                     <TextView
                         android:id="@+id/tvIntensity"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/intensity_value"
+                        android:text="-"
                         android:textColor="#000000"
                         android:textSize="20sp"
                         android:textStyle="bold"
@@ -236,7 +232,7 @@
 
             </LinearLayout>
 
-            <!-- ===== TIMELINE + CHART (YOUR ORIGINAL STRUCTURE, unchanged) ===== -->
+            <!-- ===== TIMELINE + CHART ===== -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -255,167 +251,16 @@
                     android:padding="8dp"
                     android:layout_marginBottom="12dp" />
 
-                <!-- Timeline Item 1 (improved: colored pill + dot) -->
+                <!-- DYNAMIC timeline container — rows built in Java -->
+                <!-- Removed all static timelineRow1/2/3 -->
                 <LinearLayout
-                    android:id="@+id/timelineRow1"
+                    android:id="@+id/timelineContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginBottom="10dp">
+                    android:orientation="vertical"
+                    android:layout_marginBottom="20dp" />
 
-                    <TextView
-                        android:id="@+id/tvTime1"
-                        android:layout_width="70dp"
-                        android:layout_height="wrap_content"
-                        android:text="@string/time_01_20"
-                        android:textSize="16sp"
-                        android:textColor="#FFFFFF" />
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:background="@drawable/timeline_pill_mild">
-
-                        <View
-                            android:layout_width="6dp"
-                            android:layout_height="6dp"
-                            android:background="@drawable/dot_mild" />
-
-                        <TextView
-                            android:id="@+id/tvLabel1"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/mild_snoring"
-                            android:textColor="#FFCC66"
-                            android:layout_marginStart="8dp" />
-
-                    </LinearLayout>
-
-                    <ImageView
-                        android:id="@+id/btnPlay1"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:src="@android:drawable/ic_media_play"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_marginStart="10dp"
-                        android:contentDescription="@string/mild_snoring" />
-
-                </LinearLayout>
-
-                <!-- Timeline Item 2 -->
-                <LinearLayout
-                    android:id="@+id/timelineRow2"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginBottom="10dp">
-
-                    <TextView
-                        android:id="@+id/tvTime2"
-                        android:layout_width="70dp"
-                        android:layout_height="wrap_content"
-                        android:text="@string/time_02_10"
-                        android:textSize="16sp"
-                        android:textColor="#FFFFFF" />
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:background="@drawable/timeline_pill_strong">
-
-                        <View
-                            android:layout_width="6dp"
-                            android:layout_height="6dp"
-                            android:background="@drawable/dot_strong" />
-
-                        <TextView
-                            android:id="@+id/tvLabel2"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/snoring"
-                            android:textColor="#FF6B6B"
-                            android:layout_marginStart="8dp" />
-
-                    </LinearLayout>
-
-                    <ImageView
-                        android:id="@+id/btnPlay2"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:src="@android:drawable/ic_media_play"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_marginStart="10dp"
-                        android:contentDescription="@string/snoring" />
-
-                </LinearLayout>
-
-                <!-- Timeline Item 3 -->
-                <LinearLayout
-
-                    android:id="@+id/timelineRow3"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginBottom="20dp">
-
-                    <TextView
-                        android:id="@+id/tvTime3"
-                        android:layout_width="70dp"
-                        android:layout_height="wrap_content"
-                        android:text="@string/time_03_40"
-                        android:textSize="16sp"
-                        android:textColor="#FFFFFF" />
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:background="@drawable/timeline_pill_mild">
-
-                        <View
-                            android:layout_width="6dp"
-                            android:layout_height="6dp"
-                            android:background="@drawable/dot_mild" />
-
-                        <TextView
-                            android:id="@+id/tvLabel3"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/mild_snoring"
-                            android:textColor="#FFCC66"
-                            android:layout_marginStart="8dp" />
-
-                    </LinearLayout>
-
-                    <ImageView
-                        android:id="@+id/btnPlay3"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:src="@android:drawable/ic_media_play"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_marginStart="10dp"
-                        android:contentDescription="@string/mild_snoring" />
-
-                </LinearLayout>
-
-                <!-- YOUR ORIGINAL FROSTED GLASS CHART (unchanged) -->
+                <!-- FROSTED GLASS CHART (unchanged) -->
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -434,11 +279,23 @@
                         android:layout_gravity="center"
                         android:layout_margin="16dp" />
 
+                    <!-- No data fallback -->
+                    <TextView
+                        android:id="@+id/tvNoChartData"
+                        android:layout_width="match_parent"
+                        android:layout_height="250dp"
+                        android:layout_gravity="center"
+                        android:gravity="center"
+                        android:text="No chart data available.\nStart tracking your sleep to see results."
+                        android:textColor="#FFCC66"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+
                 </FrameLayout>
 
             </LinearLayout>
 
-            <!-- YOUR ORIGINAL FROSTED GLASS INSIGHT BOX (unchanged structure, text improved) -->
+            <!-- FROSTED GLASS INSIGHT BOX (unchanged) -->
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -493,7 +350,7 @@
                                 android:id="@+id/tvYesterdayHigh"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="12 High Episodes"
+                                android:text="0 High Episodes"
                                 android:textColor="#FF6B6B"
                                 android:textSize="17sp"
                                 android:textStyle="bold"
@@ -503,7 +360,7 @@
                                 android:id="@+id/tvYesterdayMid"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="6 Mid Episodes"
+                                android:text="0 Mid Episodes"
                                 android:textColor="#FFCC66"
                                 android:textSize="13sp"
                                 android:layout_marginTop="2dp" />
@@ -537,7 +394,7 @@
                                 android:id="@+id/tvTodayHigh"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="8 High Episodes"
+                                android:text="0 High Episodes"
                                 android:textColor="#FF6B6B"
                                 android:textSize="17sp"
                                 android:textStyle="bold"
@@ -547,7 +404,7 @@
                                 android:id="@+id/tvTodayMid"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="4 Mid Episodes"
+                                android:text="0 Mid Episodes"
                                 android:textColor="#FFCC66"
                                 android:textSize="13sp"
                                 android:layout_marginTop="2dp" />
@@ -561,7 +418,5 @@
 
         </LinearLayout>
     </ScrollView>
-
-
 
 </RelativeLayout>
