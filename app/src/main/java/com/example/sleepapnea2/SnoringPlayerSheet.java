@@ -161,7 +161,9 @@ public class SnoringPlayerSheet extends BottomSheetDialogFragment {
         tvTotal.setText(duration);
 
         // Severity color: yellow for Mild, red for Strong
-        boolean isMild = severity.equalsIgnoreCase("Mild");
+        boolean isMild = severity.equalsIgnoreCase("Mild")
+                || severity.equalsIgnoreCase("Low")
+                || severity.equalsIgnoreCase("Medium");
         int color = isMild
                 ? android.graphics.Color.parseColor("#FFCC66")
                 : android.graphics.Color.parseColor("#FF6B6B");

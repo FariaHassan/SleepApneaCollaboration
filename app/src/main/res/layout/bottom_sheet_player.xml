@@ -67,7 +67,7 @@
                 android:id="@+id/tvEpisodeTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Episode at 02:10"
+                android:text="Episode at 00:00"
                 android:textColor="#FFFFFF"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -77,7 +77,7 @@
                 android:id="@+id/tvEpisodeSub"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Duration: 1 min 24 sec  ·  58 dB avg"
+                android:text="Duration: —  ·  — dB avg"
                 android:textColor="#66FFFFFF"
                 android:textSize="11sp"
                 android:layout_marginTop="2dp" />
@@ -106,7 +106,7 @@
         android:layout_marginTop="12dp"
         android:layout_marginBottom="4dp" />
 
-    <!-- Progress Bar -->
+    <!-- SeekBar — max set in Java from MediaPlayer.getDuration() -->
     <SeekBar
         android:id="@+id/seekBar"
         android:layout_width="match_parent"
@@ -114,8 +114,8 @@
         android:progressTint="#7796CB"
         android:thumbTint="#7796CB"
         android:progressBackgroundTint="#1AFFFFFF"
-        android:max="100"
-        android:progress="38"
+        android:max="7000"
+        android:progress="0"
         android:layout_marginTop="4dp" />
 
     <!-- Time Labels -->
@@ -126,11 +126,12 @@
         android:layout_marginTop="4dp"
         android:layout_marginBottom="12dp">
 
+        <!-- Current position — updated by seekUpdater in Java -->
         <TextView
             android:id="@+id/tvCurrentTime"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="0:32"
+            android:text="0:00"
             android:textColor="#55FFFFFF"
             android:textSize="11sp" />
 
@@ -139,11 +140,12 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
+        <!-- Total duration — set in Java from MediaPlayer.getDuration() -->
         <TextView
             android:id="@+id/tvTotalTime"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="1:24"
+            android:text="0:07"
             android:textColor="#55FFFFFF"
             android:textSize="11sp" />
 
@@ -157,36 +159,37 @@
         android:gravity="center"
         android:layout_marginBottom="16dp">
 
-        <!-- Rewind 10s -->
+        <!-- Rewind 5s — uses built-in Android icon, no custom drawable needed -->
         <ImageButton
             android:id="@+id/btnRewind"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:src="@drawable/ic_replay"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:src="@android:drawable/ic_media_rew"
             android:background="@android:color/transparent"
 
-            android:contentDescription="Rewind 10 seconds"
+            android:contentDescription="Rewind 5 seconds"
             android:layout_marginEnd="24dp" />
 
-        <!-- Play / Pause -->
+        <!-- Play / Pause — uses built-in Android icon -->
         <ImageButton
             android:id="@+id/btnPlayPause"
-            android:layout_width="52dp"
-            android:layout_height="52dp"
-            android:src="@drawable/ic_pause"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:src="@android:drawable/ic_media_play"
             android:background="@drawable/play_btn_bg"
-            android:contentDescription="Pause"
+
+            android:contentDescription="Play"
             android:layout_marginEnd="24dp" />
 
-        <!-- Forward 10s -->
+        <!-- Restart — uses built-in Android previous icon -->
         <ImageButton
             android:id="@+id/btnForward"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:src="@drawable/ic_forward"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:src="@android:drawable/ic_media_previous"
             android:background="@android:color/transparent"
 
-            android:contentDescription="Forward 10 seconds" />
+            android:contentDescription="Restart" />
 
     </LinearLayout>
 
@@ -219,7 +222,7 @@
                 android:id="@+id/tvPeakDb"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="72 dB"
+                android:text="— dB"
                 android:textColor="#FFFFFF"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -249,7 +252,7 @@
                 android:id="@+id/tvAvgDb"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="58 dB"
+                android:text="— dB avg"
                 android:textColor="#FFFFFF"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -278,7 +281,7 @@
                 android:id="@+id/tvType"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Mild"
+                android:text="—"
                 android:textColor="#FFCC66"
                 android:textSize="14sp"
                 android:textStyle="bold"

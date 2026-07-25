@@ -47,6 +47,11 @@ public class SnoringRepository {
 
         executor.execute(() -> {
             try {
+                // ── ADD THESE 2 LINES ────────────────────────────────
+                episodeDao.deleteForDate(date);   // clear old data for today
+
+                // ─────────────────────────────────────────────────────
+
                 String sessionId = UUID.randomUUID().toString();
                 List<SnoringEpisode> episodes = audioProcessor.processFile(
                         wavPath, recordingStartMs, sessionId, date);
@@ -54,6 +59,10 @@ public class SnoringRepository {
                 episodeDao.insertAll(episodes);
                 DailySummary summary = buildSummary(episodes, date, totalSleepDurationSec);
                 summaryDao.insert(summary);
+
+                // ── ADD THIS LINE ─────────────────────────────────────
+                new java.io.File(wavPath).delete(); // delete WAV after analysis
+                // ─────────────────────────────────────────────────────
 
                 callback.onComplete(episodes.size());
             } catch (Exception e) {

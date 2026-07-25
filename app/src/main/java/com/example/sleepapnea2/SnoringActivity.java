@@ -331,8 +331,10 @@ public class SnoringActivity extends AppCompatActivity {
         SnoringPlayerSheet sheet = SnoringPlayerSheet.newInstance(
                 hhmm.format(new Date(ep.startTimeMs)),
                 formatDuration((long)(displayDuration * 1000)),
-                String.format(Locale.getDefault(), "%.0f dB avg", ep.avgAmplitude  * 90),
-                String.format(Locale.getDefault(), "%.0f dB",     ep.peakAmplitude * 90),
+                String.format(Locale.getDefault(), "%.0f dB avg",
+                        ep.avgAmplitude > 0 ? 20 * Math.log10((double) ep.avgAmplitude) + 90 : 0),
+                String.format(Locale.getDefault(), "%.0f dB",
+                        ep.peakAmplitude > 0 ? 20 * Math.log10((double) ep.peakAmplitude) + 90 : 0),
                 ep.intensity,
                 ep.audioFilePath
         );
@@ -369,11 +371,13 @@ public class SnoringActivity extends AppCompatActivity {
         tvIntensity.setText(dominant);
 
         // More meaningful risk score based on episode count + intensity
-        float episodeFactor    = Math.min(summary.totalEpisodes / 20f, 1.0f); // 20 episodes = max
-        float intensityFactor  = (summary.highEpisodes * 1.0f + summary.mediumEpisodes * 0.5f)
+
+        float episodeFactor   = Math.min(summary.totalEpisodes / 20f, 1.0f);
+        float intensityFactor = (summary.highEpisodes * 1.0f + summary.mediumEpisodes * 0.5f)
                 / Math.max(summary.totalEpisodes, 1);
-        float riskScore        = (episodeFactor * 0.6f + intensityFactor * 0.4f) * 100f;
-        riskScore              = Math.min(riskScore, 99f); // never show 100%
+        float riskScore       = (episodeFactor * 0.6f + intensityFactor * 0.4f) * 100f;
+        riskScore             = Math.min(riskScore, 99f);
+
 
 
         tvRiskScore.setText("Est. Score: " + (int) riskScore + " / 100");
@@ -444,15 +448,16 @@ public class SnoringActivity extends AppCompatActivity {
         Map<String, DailySummary> byDate = new HashMap<>();
         for (DailySummary s : trackedDays) byDate.put(s.date, s);
 
-        Calendar earliest = Calendar.getInstance();
-        try {
-            earliest.setTime(dbFmt.parse(Collections.min(byDate.keySet())));
-        } catch (Exception e) { earliest.setTime(new Date()); }
-
+        // Always show last 7 days ending today
         List<BarEntry> entries = new ArrayList<>();
         String[] labels = new String[7];
         SimpleDateFormat dayFmt = new SimpleDateFormat("EEE", Locale.getDefault());
-        Calendar cursor = (Calendar) earliest.clone();
+        Calendar cursor = Calendar.getInstance();
+        cursor.add(Calendar.DATE, -6); // start 6 days ago → ends today
+        cursor.set(Calendar.HOUR_OF_DAY, 0);
+        cursor.set(Calendar.MINUTE, 0);
+        cursor.set(Calendar.SECOND, 0);
+        cursor.set(Calendar.MILLISECOND, 0);
         int maxEpisodes = 0;
 
         for (int i = 0; i < 7; i++) {
