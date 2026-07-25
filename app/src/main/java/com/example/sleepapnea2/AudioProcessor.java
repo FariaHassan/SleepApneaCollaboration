@@ -138,9 +138,16 @@ public class AudioProcessor {
             float avg        = ep[3] / 1_000_000f;
             float confidence = ep[4] / 1_000_000f;
 
-            // Extract and save audio clip
+            // REPLACE WITH THIS — caps saved clip at 7 seconds:
             int startSample = (int)((startMs - recordingStartMs) / 1000f * SnoringInferenceEngine.TARGET_SR);
             int endSample   = Math.min((int)((endMs - recordingStartMs) / 1000f * SnoringInferenceEngine.TARGET_SR), pcm.length);
+
+            // Cap clip at 7 seconds maximum
+            int maxClipSamples = (int)(7.0f * SnoringInferenceEngine.TARGET_SR);
+            if (endSample - startSample > maxClipSamples) {
+                endSample = startSample + maxClipSamples;
+            }
+
             float[] clip    = Arrays.copyOfRange(pcm, startSample, endSample);
 
             String clipPath = clipsDir + "/episode_" + episodeNum + ".wav";
