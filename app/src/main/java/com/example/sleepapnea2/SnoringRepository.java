@@ -4,6 +4,7 @@ import android.content.Context;
 import android.util.Log;
 import androidx.lifecycle.LiveData;
 
+import java.io.File;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -32,11 +33,13 @@ public class SnoringRepository {
      * 1. Run TFLite inference on WAV file → detect episodes
      * 2. Save each episode (with audio clip) to Room
      * 3. Compute and save DailySummary
+     * 4. Ensure WAV file cleanup in all scenarios
      *
-     * @param wavPath          path to WAV file
-     * @param recordingStartMs epoch ms when recording started
-     * @param date             "yyyy-MM-dd"
-     * @param callback         called on completion with episode count
+     * @param wavPath               path to WAV file
+     * @param recordingStartMs      epoch ms when recording started
+     * @param date                  "yyyy-MM-dd"
+     * @param totalSleepDurationSec duration of sleep in seconds
+     * @param callback              called on completion with episode count
      */
     public void analyseRecording(
             String wavPath,
@@ -46,11 +49,10 @@ public class SnoringRepository {
             AnalysisCallback callback) {
 
         executor.execute(() -> {
+            File wavFile = new File(wavPath);
             try {
-                // ── ADD THESE 2 LINES ────────────────────────────────
-                episodeDao.deleteForDate(date);   // clear old data for today
-
-                // ─────────────────────────────────────────────────────
+                // Clear old data for today before analyzing new recording
+                episodeDao.deleteForDate(date);
 
                 String sessionId = UUID.randomUUID().toString();
                 List<SnoringEpisode> episodes = audioProcessor.processFile(
@@ -60,14 +62,18 @@ public class SnoringRepository {
                 DailySummary summary = buildSummary(episodes, date, totalSleepDurationSec);
                 summaryDao.insert(summary);
 
-                // ── ADD THIS LINE ─────────────────────────────────────
-                new java.io.File(wavPath).delete(); // delete WAV after analysis
-                // ─────────────────────────────────────────────────────
-
                 callback.onComplete(episodes.size());
             } catch (Exception e) {
                 Log.e(TAG, "Analysis failed", e);
                 callback.onError(e.getMessage());
+            } finally {
+                // Guaranteed cleanup regardless of success or exception
+                if (wavFile.exists()) {
+                    boolean deleted = wavFile.delete();
+                    if (!deleted) {
+                        Log.w(TAG, "Failed to delete temporary audio file at: " + wavPath);
+                    }
+                }
             }
         });
     }
@@ -98,7 +104,7 @@ public class SnoringRepository {
         s.totalEpisodes        = episodes.size();
         s.totalSleepDurationSec = sleepDurationSec;
 
-        if (episodes.isEmpty()) return s;
+        if (episodes == null || episodes.isEmpty()) return s;
 
         float totalDur = 0, totalConf = 0;
         float maxConf = 0, minConf = 1f;
@@ -122,10 +128,19 @@ public class SnoringRepository {
                 shortestPath = ep.audioFilePath;
             }
 
-            switch (ep.intensity) {
-                case "High":   high++;   break;
-                case "Medium": medium++; break;
-                default:       low++;    break;
+            // Intensity handling with null safety
+            String intensity = ep.intensity != null ? ep.intensity.toLowerCase() : "low";
+            switch (intensity) {
+                case "high":
+                    high++;
+                    break;
+                case "medium":
+                    medium++;
+                    break;
+                case "low":
+                default:
+                    low++;
+                    break;
             }
         }
 
@@ -138,7 +153,7 @@ public class SnoringRepository {
         s.lowestConfidence          = minConf;
         s.longestEpisodeSec         = longestSec;
         s.longestEpisodePath        = longestPath;
-        s.shortestEpisodeSec        = shortestSec == Float.MAX_VALUE ? 0 : shortestSec;
+        s.shortestEpisodeSec        = (shortestSec == Float.MAX_VALUE) ? 0f : shortestSec;
         s.shortestEpisodePath       = shortestPath;
 
         return s;
