@@ -68,7 +68,7 @@ public class sleep_apnea_result extends AppCompatActivity {
         trendLineGraph  = findViewById(R.id.trendLineGraph);
         tvScoreValue    = findViewById(R.id.tvScoreValue);
         tvTodayPrediction = findViewById(R.id.tvTodayPrediction);
-        tvModelConfidence = findViewById(R.id.tvModelConfidence);
+       // tvModelConfidence = findViewById(R.id.tvModelConfidence);
         statusBmi       = findViewById(R.id.statusBmi);
         statusBp        = findViewById(R.id.statusBp);
         statusSleep     = findViewById(R.id.statusSleep);
