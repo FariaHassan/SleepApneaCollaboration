@@ -126,6 +126,14 @@ public class sleep_apnea_start extends AppCompatActivity {
             Toast.makeText(this, "Opening History Log...", Toast.LENGTH_SHORT).show();
             startActivity(new Intent(this, HistoryActivity.class));
         });
+
+        // ==========================================
+        // OPTION 2: HEALTH CONNECT API / AUTO-SYNC SYSTEM (REAL)
+        // ==========================================
+        autoBtn.setOnClickListener(v -> {
+            Toast.makeText(this, "Opening Auto-Sync...", Toast.LENGTH_SHORT).show();
+            startActivity(new Intent(this, sleep_apnea_auto_sync.class));
+        });
     }
 
     // ─────────────────────────────────────────────────────────────────────
