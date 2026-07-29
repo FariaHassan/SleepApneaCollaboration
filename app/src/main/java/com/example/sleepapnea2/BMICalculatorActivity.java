@@ -17,7 +17,30 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import java.util.Locale;
+
+/**
+ * BMI calculator.
+ *
+ * FIXED (insomnia pass): the result is now returned under TWO keys.
+ *
+ *   EXTRA_BMI   (float)  — what Insomnia_input listens for.
+ *   BMI_RESULT  (String) — the original key, kept so UserInfoActivity keeps
+ *                          working exactly as before.
+ *
+ * Previously only BMI_RESULT was sent, while Insomnia_input read
+ * getFloatExtra("EXTRA_BMI", 0f) — key AND type both mismatched, so returning
+ * from the calculator always dropped the BMI back to 0.0.
+ *
+ * The screen also accepts EXTRA_BMI on the way IN now, so when the insomnia
+ * form already knows your BMI it is shown here instead of a blank screen.
+ */
 public class BMICalculatorActivity extends AppCompatActivity {
+
+    /** Float, both directions. Read on entry (prefill), written on submit. */
+    public static final String EXTRA_BMI = "EXTRA_BMI";
+    /** Legacy String key used by UserInfoActivity. Still sent on submit. */
+    public static final String BMI_RESULT = "BMI_RESULT";
 
     private EditText weightInput, feetInput, inchInput;
     private Button calculateBtn, btnSubmit;
@@ -43,47 +66,99 @@ public class BMICalculatorActivity extends AppCompatActivity {
         indicatorArrow = findViewById(R.id.indicatorArrow);
         bmiScaleBar = findViewById(R.id.bmiScaleBar);
 
+        prefillFromCaller();
+
         // Calculate Button Listener
         calculateBtn.setOnClickListener(v -> calculateBMI());
 
-        // Submit Button Listener (UserInfo-te data pathanor jonno)
+        // Submit Button Listener (data ferot pathanor jonno)
         btnSubmit.setOnClickListener(v -> {
             if (calculatedBmiStr.isEmpty()) {
                 Toast.makeText(this, "Please calculate BMI first!", Toast.LENGTH_SHORT).show();
-            } else {
-                // SharedPreferences-e permanent BMI save/update kora holo
-                getSharedPreferences("UserPrefs", MODE_PRIVATE)
-                        .edit()
-                        .putString("SAVED_BMI", calculatedBmiStr)
-                        .apply();
-
-                Intent intent = new Intent();
-                intent.putExtra("BMI_RESULT", calculatedBmiStr);
-                setResult(RESULT_OK, intent);
-                finish(); // UserInfoActivity-te fire jabe
+                return;
             }
+
+            float bmiValue;
+            try {
+                bmiValue = Float.parseFloat(calculatedBmiStr);
+            } catch (NumberFormatException e) {
+                Toast.makeText(this, "Please calculate BMI first!", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            // SharedPreferences-e permanent BMI save/update kora holo.
+            // Locale.US so "22.5" never becomes "22,5" and breaks parsing later.
+            getSharedPreferences("UserPrefs", MODE_PRIVATE)
+                    .edit()
+                    .putString("SAVED_BMI", String.format(Locale.US, "%.1f", bmiValue))
+                    .apply();
+
+            Intent intent = new Intent();
+            intent.putExtra(EXTRA_BMI, bmiValue);                                   // for Insomnia_input
+            intent.putExtra(BMI_RESULT, String.format(Locale.US, "%.1f", bmiValue)); // for UserInfoActivity
+            setResult(RESULT_OK, intent);
+            finish();
         });
     }
 
+    /**
+     * If the caller already has a BMI (the insomnia form does), show it so the
+     * user can either confirm it straight away or recalculate from scratch.
+     */
+    private void prefillFromCaller() {
+        float incoming = getIntent().getFloatExtra(EXTRA_BMI, 0f);
+        if (incoming <= 0f) {
+            // Fall back to whatever is stored in the profile.
+            String saved = getSharedPreferences("UserPrefs", MODE_PRIVATE)
+                    .getString("SAVED_BMI", "");
+            if (saved != null && !saved.isEmpty()) {
+                try { incoming = Float.parseFloat(saved.replace(',', '.')); }
+                catch (NumberFormatException ignored) { }
+            }
+        }
+
+        if (incoming >= 10f && incoming <= 60f) {
+            calculatedBmiStr = String.format(Locale.US, "%.1f", incoming);
+            animateResult(incoming);
+        }
+    }
+
     private void calculateBMI() {
-        String wStr = weightInput.getText().toString();
-        String fStr = feetInput.getText().toString();
-        String iStr = inchInput.getText().toString();
+        String wStr = weightInput.getText().toString().trim();
+        String fStr = feetInput.getText().toString().trim();
+        String iStr = inchInput.getText().toString().trim();
 
         if (wStr.isEmpty() || fStr.isEmpty() || iStr.isEmpty()) {
             Toast.makeText(this, "Please enter all values!", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        float weight = Float.parseFloat(wStr);
-        int feet = Integer.parseInt(fStr);
-        int inch = Integer.parseInt(iStr);
+        float weight;
+        int feet, inch;
+        try {
+            weight = Float.parseFloat(wStr.replace(',', '.'));
+            feet   = Integer.parseInt(fStr);
+            inch   = Integer.parseInt(iStr);
+        } catch (NumberFormatException e) {
+            Toast.makeText(this, "Please enter valid numbers!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (weight <= 0f || (feet <= 0 && inch <= 0)) {
+            Toast.makeText(this, "Weight and height must be greater than zero!", Toast.LENGTH_SHORT).show();
+            return;
+        }
 
         // Conversion: Feet/Inch to Meters
         double heightInMeters = (feet * 0.3048) + (inch * 0.0254);
+        if (heightInMeters <= 0) {
+            Toast.makeText(this, "Please enter a valid height!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         float bmi = (float) (weight / (heightInMeters * heightInMeters));
 
-        calculatedBmiStr = String.format("%.1f", bmi); // String format-e save kora holo
+        calculatedBmiStr = String.format(Locale.US, "%.1f", bmi);
         animateResult(bmi);
     }
 

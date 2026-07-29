@@ -9,34 +9,35 @@
     android:background="@drawable/starting_page"
     android:paddingTop="24dp">
 
+    <!-- Moon (Lottie) -->
     <com.airbnb.lottie.LottieAnimationView
         android:id="@+id/lottieView"
         android:layout_width="match_parent"
-        android:layout_height="300dp"
-        android:layout_marginBottom="8dp"
+        android:layout_height="280dp"
         app:lottie_autoPlay="true"
         app:lottie_loop="true"
         app:lottie_rawRes="@raw/b" />
 
+    <!-- Tondra logo (fade + pop up) -->
     <ImageView
         android:id="@+id/imageView"
-        android:layout_width="250dp"
-        android:layout_height="100dp"
-        android:paddingTop="30dp"
-        android:layout_marginBottom="16dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:src="@drawable/tondra_logo"
+        android:paddingRight="20dp"
         android:contentDescription="App Logo"
-        android:scaleType="fitCenter"
-        />
+        android:scaleType="fitCenter" />
     <TextView
         android:id="@+id/textview"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text=""
+        android:text="Breathe easy. Sleep deep."
         android:textAlignment="center"
-        android:textSize="15sp"
-        android:paddingTop="8dp"
-        android:textStyle="bold"
-        />
+        android:textColor="#ffffff"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <!-- Loader (Lottie) -->
     <com.airbnb.lottie.LottieAnimationView
         android:id="@+id/load"
         android:layout_width="match_parent"
@@ -44,10 +45,6 @@
         android:layout_marginTop="20dp"
         app:lottie_autoPlay="true"
         app:lottie_loop="true"
-        app:lottie_rawRes="@raw/c"
-       />
-
-
+        app:lottie_rawRes="@raw/c" />
 
 </LinearLayout>
-

@@ -1,6 +1,7 @@
 package com.example.sleepapnea2;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
@@ -149,16 +150,27 @@ public class UserInfoActivity extends AppCompatActivity {
         });
 
         btnSubmit.setOnClickListener(v ->{
-               String userBmi = etBMI.getText().toString().trim();
+            String userBmi = etBMI.getText().toString().trim();
             String userOccupation = spOccupation.getSelectedItem().toString();
+            String userAgeStr = etAge.getText().toString().trim();
+            String userName = etName.getText().toString().trim();
+            String userGender = (spGender.getSelectedItemPosition() > 0)
+                    ? spGender.getSelectedItem().toString() : "";
 
-
-            getSharedPreferences("UserPrefs", MODE_PRIVATE)
+            SharedPreferences.Editor editor = getSharedPreferences("UserPrefs", MODE_PRIVATE)
                     .edit()
                     .putBoolean("isInfoSubmitted", true)
                     .putString("SAVED_BMI", userBmi)
                     .putString("SAVED_OCCUPATION", userOccupation)
-                    .apply();
+                    .putString("SAVED_NAME", userName)
+                    .putString("SAVED_GENDER", userGender);
+
+            if (!userAgeStr.isEmpty()) {
+                try {
+                    editor.putInt("SAVED_AGE", Integer.parseInt(userAgeStr));
+                } catch (NumberFormatException ignored) { }
+            }
+            editor.apply();
 
             startActivity(new Intent(this, SleepDurationActivity.class));
             finish();

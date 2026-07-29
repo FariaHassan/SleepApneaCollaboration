@@ -1,0 +1,97 @@
+{
+  "model_name": "Gradient Boosting",
+  "notebook": "v5",
+  "onnx_file": "sleep_apnea_model.onnx",
+  "opset": 13,
+  "input_name": "input",
+  "input_dtype": "float32",
+  "input_shape": [
+    -1,
+    6
+  ],
+  "output_names": [
+    "label",
+    "probabilities"
+  ],
+  "probability_output_index": 1,
+  "apnea_column_index": 1,
+  "features": [
+    "Systolic",
+    "Diastolic",
+    "BMI_encoded",
+    "Daily Steps",
+    "Sleep Duration",
+    "Heart Rate"
+  ],
+  "threshold": 0.5,
+  "bmi_mapping": {
+    "normal": 0,
+    "overweight": 1,
+    "obese": 2
+  },
+  "labels": {
+    "0": "No Apnea",
+    "1": "Sleep Apnea"
+  },
+  "risk_bands": [
+    {
+      "label": "LOW",
+      "min": 0.0,
+      "max": 0.3
+    },
+    {
+      "label": "MODERATE",
+      "min": 0.3,
+      "max": 0.6
+    },
+    {
+      "label": "HIGH",
+      "min": 0.6,
+      "max": 1.0
+    }
+  ],
+  "feature_ranges": {
+    "Systolic": {
+      "min": 95.0,
+      "max": 180.0
+    },
+    "Diastolic": {
+      "min": 60.0,
+      "max": 110.0
+    },
+    "BMI_encoded": {
+      "min": 0.0,
+      "max": 2.0
+    },
+    "Daily Steps": {
+      "min": 500.0,
+      "max": 20000.0
+    },
+    "Sleep Duration": {
+      "min": 3.5,
+      "max": 9.5
+    },
+    "Heart Rate": {
+      "min": 55.0,
+      "max": 95.0
+    }
+  },
+  "metrics": {
+    "test_accuracy": 0.935600523197661,
+    "roc_auc": 0.9831673798782948,
+    "pr_auc": 0.9874255001163603,
+    "onnx_max_prob_diff": 3.255885226427502e-07
+  },
+  "example_input": {
+    "values": [
+      140.0,
+      90.0,
+      2.0,
+      3000.0,
+      5.5,
+      82.0
+    ],
+    "expected_apnea_probability": 0.9991340041160583
+  },
+  "disclaimer": "Screening indicator only. Sleep apnea sleep study diye diagnose hoy, ar ei model synthetic dataset e train kora."
+}

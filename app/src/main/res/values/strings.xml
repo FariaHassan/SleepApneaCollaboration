@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">My App</string>
+    <string name="app_name">Tondra</string>
     <string name="snoring_risk_analysis">Sleep Snoring Risk Analysis</string>
     <string name="history">History</string>
     <string name="episodes_count">12</string>

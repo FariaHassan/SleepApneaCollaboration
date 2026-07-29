@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Round background for the − / + buttons that sit either side of every slider
+  on the insomnia input form.
+
+  Save as: res/drawable/bg_step_button.xml
+
+  The pressed state is a slightly darker fill so a tap is visibly acknowledged
+  even on the buttons that repeat while held down.
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:state_enabled="false">
+        <shape android:shape="oval">
+            <solid android:color="#F2F4F8" />
+            <stroke
+                android:width="1dp"
+                android:color="#E4E8EF" />
+        </shape>
+    </item>
+
+    <item android:state_pressed="true">
+        <shape android:shape="oval">
+            <solid android:color="#CBD5E6" />
+            <stroke
+                android:width="1dp"
+                android:color="#A9B6CC" />
+        </shape>
+    </item>
+
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#EDF1F7" />
+            <stroke
+                android:width="1dp"
+                android:color="#D2D9E4" />
+        </shape>
+    </item>
+
+</selector>

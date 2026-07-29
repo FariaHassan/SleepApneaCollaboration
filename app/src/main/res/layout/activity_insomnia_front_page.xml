@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/sleep_apnea_background">
+
+    <!-- ═══════════════════════════════════════
+         BACKGROUND LAYER: stars, moon
+         ═══════════════════════════════════════ -->
+
+    <!-- Floating moon -->
+    <ImageView
+        android:id="@+id/ivMoon"
+        android:layout_width="60dp"
+        android:layout_height="60dp"
+        android:layout_marginStart="22dp"
+        android:layout_marginTop="48dp"
+        android:src="@drawable/ic_moon"
+        android:alpha="0.90"
+        android:contentDescription="@null"/>
+
+    <!-- Star top-right -->
+    <ImageView
+        android:id="@+id/ivStar1"
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:layout_gravity="top|end"
+        android:layout_marginEnd="28dp"
+        android:layout_marginTop="52dp"
+        android:src="@drawable/ic_star"
+        android:alpha="0.85"
+        android:contentDescription="@null"/>
+
+    <!-- Star mid-right -->
+    <ImageView
+        android:id="@+id/ivStar2"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:layout_gravity="top|end"
+        android:layout_marginEnd="86dp"
+        android:layout_marginTop="108dp"
+        android:src="@drawable/ic_star"
+        android:alpha="0.60"
+        android:contentDescription="@null"/>
+
+    <!-- ═══════════════════════════════════════
+         MAIN CONTENT COLUMN
+         ═══════════════════════════════════════ -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:padding="20dp">
+
+        <!-- ═══════════════════════════════════
+             Orbit container around centre icon
+             ═══════════════════════════════════ -->
+        <FrameLayout
+            android:layout_width="120dp"
+            android:layout_height="120dp"
+            android:layout_gravity="center"
+            android:layout_marginBottom="16dp">
+
+            <!-- Orbit ring A — indigo dot -->
+            <FrameLayout
+                android:id="@+id/orbitRingA"
+                android:layout_width="104dp"
+                android:layout_height="104dp"
+                android:layout_gravity="center">
+
+                <ImageView
+                    android:id="@+id/ivOrbitDotA"
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:layout_gravity="top|center_horizontal"
+                    android:src="@drawable/ic_orbit_dot"
+                    android:contentDescription="@null"/>
+            </FrameLayout>
+
+            <!-- Orbit ring B — amber star, starts opposite -->
+            <FrameLayout
+                android:id="@+id/orbitRingB"
+                android:layout_width="104dp"
+                android:layout_height="104dp"
+                android:layout_gravity="center">
+
+                <ImageView
+                    android:id="@+id/ivOrbitDotB"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:src="@drawable/ic_star"
+                    android:tint="#FCD34D"
+                    android:contentDescription="@null"/>
+            </FrameLayout>
+
+            <!-- Centre breathing icon -->
+            <ImageView
+                android:id="@+id/ivBreathIcon"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_moon"
+                android:alpha="0.85"
+                android:contentDescription="@null"/>
+        </FrameLayout>
+
+        <!-- Title -->
+        <TextView
+            android:id="@+id/tvTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Insomnia Tracker"
+            android:textColor="#FFFFFF"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="6dp"/>
+
+        <!-- Subtitle -->
+        <TextView
+            android:id="@+id/tvSubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Log your sleep patterns"
+            android:textColor="#8899BB"
+            android:textSize="13sp"
+            android:layout_marginBottom="40dp"/>
+
+        <!-- Data Entry button -->
+        <FrameLayout
+            android:layout_width="250dp"
+            android:layout_height="60dp"
+            android:layout_marginBottom="18dp">
+
+            <Button
+                android:id="@+id/dataEntryBtn"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:text="Data Entry"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#6366F1"/>
+
+            <!-- Shimmer overlay -->
+            <View
+                android:id="@+id/shimmerDataEntry"
+                android:layout_width="80dp"
+                android:layout_height="match_parent"
+                android:background="@drawable/shimmer_overlay"
+                android:alpha="0.6"/>
+        </FrameLayout>
+
+        <!-- View History button -->
+        <FrameLayout
+            android:layout_width="250dp"
+            android:layout_height="60dp">
+
+            <Button
+                android:id="@+id/historyBtn"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:text="View History"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#F59E0B"/>
+
+            <View
+                android:id="@+id/shimmerHistory"
+                android:layout_width="80dp"
+                android:layout_height="match_parent"
+                android:background="@drawable/shimmer_overlay"
+                android:alpha="0.5"/>
+        </FrameLayout>
+
+    </LinearLayout>
+
+    <!-- ═══════════════════════════════════
+         Layered waves at the bottom
+         ═══════════════════════════════════ -->
+
+    <!-- Wave layer 1 (back, more transparent) -->
+    <ImageView
+        android:id="@+id/ivWave2"
+        android:layout_width="800dp"
+        android:layout_height="28dp"
+        android:layout_gravity="bottom"
+        android:layout_marginBottom="60dp"
+        android:src="@drawable/ic_wave2"
+        android:alpha="0.12"
+        android:scaleType="fitXY"
+        android:contentDescription="@null"/>
+
+    <!-- Wave layer 2 (front, slightly more visible) -->
+    <ImageView
+        android:id="@+id/ivWave1"
+        android:layout_width="800dp"
+        android:layout_height="32dp"
+        android:layout_gravity="bottom"
+        android:layout_marginBottom="44dp"
+        android:src="@drawable/ic_wave_sleep_apnea"
+        android:alpha="0.18"
+        android:scaleType="fitXY"
+        android:contentDescription="@null"/>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SHOOTING STARS — declared LAST so they draw on top.
+         visibility="invisible" so setVisibility(VISIBLE/INVISIBLE) works.
+         ═══════════════════════════════════════════════════════════ -->
+    <ImageView
+        android:id="@+id/ivShootingStar1"
+        android:layout_width="60dp"
+        android:layout_height="24dp"
+        android:layout_gravity="top|end"
+        android:layout_marginEnd="40dp"
+        android:layout_marginTop="30dp"
+        android:src="@drawable/ic_shooting_star"
+        android:alpha="1"
+        android:visibility="invisible"
+        android:contentDescription="@null"/>
+
+    <ImageView
+        android:id="@+id/ivShootingStar2"
+        android:layout_width="50dp"
+        android:layout_height="20dp"
+        android:layout_gravity="top|end"
+        android:layout_marginEnd="100dp"
+        android:layout_marginTop="80dp"
+        android:src="@drawable/ic_shooting_star"
+        android:alpha="1"
+        android:visibility="invisible"
+        android:contentDescription="@null"/>
+
+</FrameLayout>

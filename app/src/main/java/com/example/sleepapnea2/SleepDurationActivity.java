@@ -8,29 +8,60 @@ import android.os.Bundle;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
+
 import java.util.Calendar;
 import java.util.Locale;
 
+/**
+ * Sleep duration tracker.
+ *
+ * FIXED (insomnia pass): this screen now knows whether it was opened normally
+ * or opened FOR A RESULT.
+ *
+ *  - Opened normally (Dashboard sidebar, apnea flow): unchanged — Confirm
+ *    still syncs the value and jumps to the Dashboard.
+ *  - Opened for a result (Insomnia_input -> "Open Tracker"): Confirm now calls
+ *    setResult(RESULT_OK, ...) with EXTRA_SLEEP_DURATION_MIN and finishes, so
+ *    the value lands back in the insomnia form.
+ *
+ * Before this change setResult() was never called at all, so the insomnia
+ * launcher always saw RESULT_CANCELED and the user got dumped on the Dashboard
+ * with a half-filled form behind them.
+ *
+ * The incoming EXTRA_SLEEP_DURATION_MIN is also honoured now (it used to be
+ * sent by Insomnia_input and silently ignored here).
+ */
 public class SleepDurationActivity extends AppCompatActivity {
+
+    /** Int, minutes. Accepted on entry and returned on Confirm. */
+    public static final String EXTRA_SLEEP_DURATION_MIN = "EXTRA_SLEEP_DURATION_MIN";
 
     private Button btnLiveTrack, btnBedtime, btnWakeup, btnConfirmSleep, btnResetSleep;
     private TextView tvLiveStatus, tvCalculatedDuration;
 
-    // ম্যানুয়াল ট্র্যাকিং ভ্যারিয়েবল
+    // ম্যানুয়াল ট্র্যাকিং ভ্যারিয়েবল
     private int bedHour = -1, bedMinute = -1;
     private int wakeHour = -1, wakeMinute = -1;
 
     private float finalSleepDuration = 0.0f;
     private boolean isTracking = false;
 
+    /** True when another screen is waiting for a value back from us. */
+    private boolean launchedForResult = false;
+
     private SharedPreferences sharedPreferences;
-    private SleepRecorder recorder = new SleepRecorder(); // add this at the top of your Activity class
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_sleep_duration);
+
+        // getCallingActivity() is non-null only for startActivityForResult /
+        // registerForActivityResult launches. Dashboard's plain startActivity
+        // leaves it null, so the old behaviour is untouched there.
+        launchedForResult = getCallingActivity() != null;
 
         // UI Initialization
         btnLiveTrack = findViewById(R.id.btnLiveTrack);
@@ -43,19 +74,16 @@ public class SleepDurationActivity extends AppCompatActivity {
 
         sharedPreferences = getSharedPreferences("SleepPrefs", MODE_PRIVATE);
         restoreTrackingState();
+        applyIncomingDuration();
 
-        // --- ১. ওয়ান-ট্যাপ লাইভ ট্র্যাকিং লজিক (সম্পূর্ণ আলাদা লেআউট টেক্সট) ---
-        // ── ADD HERE ─────────────────────────────────────────────
-        if (androidx.core.content.ContextCompat.checkSelfPermission(this,
-                android.Manifest.permission.RECORD_AUDIO)
-                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            androidx.core.app.ActivityCompat.requestPermissions(this,
-                    new String[]{android.Manifest.permission.RECORD_AUDIO}, 100);
+        if (launchedForResult) {
+            btnConfirmSleep.setText("Use This Duration");
         }
 
+        // --- ১. ওয়ান-ট্যাপ লাইভ ট্র্যাকিং লজিক (সম্পূর্ণ আলাদা লেআউট টেক্সট) ---
         btnLiveTrack.setOnClickListener(v -> {
             if (!isTracking) {
-
+                // স্লিপ ট্র্যাকিং শুরু
                 long startTime = System.currentTimeMillis();
 
                 Calendar cal = Calendar.getInstance();
@@ -68,22 +96,10 @@ public class SleepDurationActivity extends AppCompatActivity {
                         .putString("SAVED_LIVE_STATUS_STR", liveBedtimeText)
                         .apply();
 
-                // Saves to app's private cache — not visible in Files app
-                String wavPath = getCacheDir() + "/sleep_" + startTime + ".wav";
-                recorder.startRecording(wavPath);
-                sharedPreferences.edit()
-                        .putString("last_wav_path",    wavPath)
-                        .putLong("recording_start_ms", startTime)
-                        .putBoolean("recording_ready", false)
-                        .apply();
-
-                Toast.makeText(this, "🎙 Recording started...", Toast.LENGTH_SHORT).show();
-
                 isTracking = true;
                 setTrackingUI(true);
-
             } else {
-
+                // স্লিপ ট্র্যাকিং শেষ
                 long startTime = sharedPreferences.getLong("START_TIME", 0);
                 long endTime = System.currentTimeMillis();
 
@@ -92,11 +108,12 @@ public class SleepDurationActivity extends AppCompatActivity {
                     long diffInMillis = endTime - startTime;
                     finalSleepDuration = (float) diffInMillis / (1000 * 60 * 60);
 
-                    if (finalSleepDuration < 0.05f) finalSleepDuration = 0.1f;
+                    if (finalSleepDuration < 0.05f) finalSleepDuration = 0.1f; // টেস্ট সেফগার্ড
 
                     tvCalculatedDuration.setText(String.format(Locale.getDefault(), "Total Sleep: %.1f hrs", finalSleepDuration));
                     sharedPreferences.edit().putFloat("GLOBAL_SLEEP_DURATION", finalSleepDuration).apply();
 
+                    // শুরুর টাইমটা মেমোরি থেকে এনে ফাইনাল স্ট্যাটাস টেক্সট তৈরি করা
                     String savedBedStr = sharedPreferences.getString("SAVED_LIVE_STATUS_STR", "");
                     if (savedBedStr.contains(" (Tracking...)")) {
                         savedBedStr = savedBedStr.replace(" (Tracking...)", "");
@@ -113,27 +130,12 @@ public class SleepDurationActivity extends AppCompatActivity {
                         .putString("SAVED_LIVE_STATUS_STR", liveStatusFinal)
                         .apply();
 
-                if (recorder.isRecording()) {
-                    SleepRecorder.StopResult result = recorder.stopRecording();
-                    sharedPreferences.edit()
-                            .putString("last_wav_path",     result.wavPath)
-                            .putLong("recording_start_ms",  result.recordingStartMs)
-                            .putFloat("sleep_duration_sec", result.durationSec)
-                            .putBoolean("recording_ready",  true)
-                            .apply();
-
-                    Toast.makeText(this, "✅ Sleep recorded! Check Snoring section for results.", Toast.LENGTH_LONG).show();
-
-                    // Auto delete after analysis is done — add this after SnoringActivity finishes analysis
-                    // new java.io.File(result.wavPath).delete();
-                }
-
                 isTracking = false;
                 setTrackingUI(false);
             }
         });
 
-        // --- ২. ম্যানুয়াল বেডটাইম পিকার (ওয়ান-ট্যাপ থেকে সম্পূর্ণ আলাদা) ---
+        // --- ২. ম্যানুয়াল বেডটাইম পিকার (ওয়ান-ট্যাপ থেকে সম্পূর্ণ আলাদা) ---
         btnBedtime.setOnClickListener(v -> {
             TimePickerDialog dialog = new TimePickerDialog(this, (view, hourOfDay, minute) -> {
                 bedHour = hourOfDay;
@@ -152,7 +154,7 @@ public class SleepDurationActivity extends AppCompatActivity {
             dialog.show();
         });
 
-        // --- ৩. ম্যানুয়াল ওয়েকআপ পিকার (কোনো মিক্সড লজিক ছাড়া) ---
+        // --- ৩. ম্যানুয়াল ওয়েকআপ পিকার (কোনো মিক্সড লজিক ছাড়া) ---
         btnWakeup.setOnClickListener(v -> {
             TimePickerDialog dialog = new TimePickerDialog(this, (view, hourOfDay, minute) -> {
                 wakeHour = hourOfDay;
@@ -171,7 +173,7 @@ public class SleepDurationActivity extends AppCompatActivity {
             dialog.show();
         });
 
-        // --- ৪. রিসেট বাটন লজিক (সব ডাটা ক্লিয়ার করে অরিজিনাল অবস্থায় আনবে) ---
+        // --- ৪. রিসেট বাটন লজিক (সব ডাটা ক্লিয়ার করে অরিজিনাল অবস্থায় আনবে) ---
         btnResetSleep.setOnClickListener(v -> {
             sharedPreferences.edit().clear().apply();
 
@@ -198,6 +200,20 @@ public class SleepDurationActivity extends AppCompatActivity {
                 return;
             }
 
+            // Always keep the global value in sync, whichever way we exit.
+            sharedPreferences.edit()
+                    .putFloat("GLOBAL_SLEEP_DURATION", finalSleepDuration)
+                    .apply();
+
+            if (launchedForResult) {
+                // Insomnia form (or anything else) is waiting for this value.
+                Intent data = new Intent();
+                data.putExtra(EXTRA_SLEEP_DURATION_MIN, Math.round(finalSleepDuration * 60f));
+                setResult(RESULT_OK, data);
+                finish();
+                return;
+            }
+
             Toast.makeText(this, "Sleep data synced successfully!", Toast.LENGTH_SHORT).show();
 
             Intent intent = new Intent(SleepDurationActivity.this, Dashboard.class);
@@ -207,17 +223,33 @@ public class SleepDurationActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Honour a duration handed to us by the caller. Insomnia_input sends the
+     * value already in the form so the tracker opens showing it rather than
+     * starting from zero.
+     */
+    private void applyIncomingDuration() {
+        int incomingMinutes = getIntent().getIntExtra(EXTRA_SLEEP_DURATION_MIN, -1);
+        if (incomingMinutes > 0) {
+            finalSleepDuration = incomingMinutes / 60f;
+            tvCalculatedDuration.setText(String.format(Locale.getDefault(),
+                    "Total Sleep: %.1f hrs", finalSleepDuration));
+        }
+    }
+
     private void calculateManualDuration() {
         if (bedHour != -1 && wakeHour != -1) {
             Calendar bedCal = Calendar.getInstance();
             bedCal.set(Calendar.HOUR_OF_DAY, bedHour);
             bedCal.set(Calendar.MINUTE, bedMinute);
+            bedCal.set(Calendar.SECOND, 0);
 
             Calendar wakeCal = Calendar.getInstance();
             wakeCal.set(Calendar.HOUR_OF_DAY, wakeHour);
             wakeCal.set(Calendar.MINUTE, wakeMinute);
+            wakeCal.set(Calendar.SECOND, 0);
 
-            if (wakeCal.before(bedCal)) {
+            if (!wakeCal.after(bedCal)) {
                 wakeCal.add(Calendar.DATE, 1);
             }
 
@@ -255,11 +287,11 @@ public class SleepDurationActivity extends AppCompatActivity {
         isTracking = sharedPreferences.getBoolean("IS_TRACKING", false);
         setTrackingUI(isTracking);
 
-        // ১. ওয়ান-ট্যাপ ট্র্যাকিং এর স্ট্যাটাস রিস্টোর
+        // ১. ওয়ান-ট্যাপ ট্র্যাকিং এর স্ট্যাটাস রিস্টোর
         String savedLiveStatusStr = sharedPreferences.getString("SAVED_LIVE_STATUS_STR", "Not Tracking");
         tvLiveStatus.setText(savedLiveStatusStr);
 
-        // ২. ম্যানুয়াল টাইম আওয়ার ও টেক্সট রিস্টোর
+        // ২. ম্যানুয়াল টাইম আওয়ার ও টেক্সট রিস্টোর
         bedHour = sharedPreferences.getInt("BED_HOUR", -1);
         bedMinute = sharedPreferences.getInt("BED_MINUTE", -1);
         wakeHour = sharedPreferences.getInt("WAKE_HOUR", -1);

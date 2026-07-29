@@ -15,6 +15,26 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.SleepApnea2">
+        <activity android:name=".InsomniaHistoryActivity"
+            android:exported="false" />
+        <activity
+            android:name=".insomnia_result"
+            android:exported="false" />
+        <activity
+            android:name=".Insomnia_input"
+            android:exported="false" />
+
+        <activity android:name=".StressActivity"
+            android:exported="false" />
+
+        <activity android:name=".DisorderActivity"
+            android:exported="false" />
+        <activity android:name=".insomnia_front_page"
+            android:exported="false"/>
+
+        <activity android:name=".UserProfileActivity"
+            android:exported="false" />
+
 
         <activity
             android:name=".SleepDurationActivity"

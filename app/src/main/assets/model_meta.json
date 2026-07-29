@@ -1,0 +1,97 @@
+{
+  "model_file": "insomnia_7day_gb.onnx",
+  "model_type": "GradientBoostingClassifier",
+  "input_name": "X",
+  "input_shape": [
+    1,
+    9
+  ],
+  "input_dtype": "float32",
+  "output_names": {
+    "label": "label",
+    "probabilities": "probabilities"
+  },
+  "feature_order": [
+    "avg_sleep_duration",
+    "avg_quality_of_sleep",
+    "avg_stress_level",
+    "avg_work_hours",
+    "avg_screen_time_mins",
+    "avg_caffeine_mg",
+    "avg_dysfunction_days",
+    "BMI",
+    "mental_health_condition"
+  ],
+  "n_features": 9,
+  "categorical_encoders": {
+    "mental_health_condition": {
+      "Anxiety": 0,
+      "Bipolar": 1,
+      "Depression": 2,
+      "No Condition": 3,
+      "PTSD": 4
+    }
+  },
+  "class_labels": {
+    "0": "Insomnia",
+    "1": "None",
+    "2": "Parasomnia"
+  },
+  "insomnia_index": 0,
+  "parasomnia_included": true,
+  "feature_ranges": {
+    "avg_sleep_duration": {
+      "min": 2.54,
+      "max": 11.0
+    },
+    "avg_quality_of_sleep": {
+      "min": 1.0,
+      "max": 10.0
+    },
+    "avg_stress_level": {
+      "min": 1.0,
+      "max": 10.0
+    },
+    "avg_work_hours": {
+      "min": 3.75,
+      "max": 12.58
+    },
+    "avg_screen_time_mins": {
+      "min": 9.3,
+      "max": 189.12
+    },
+    "avg_caffeine_mg": {
+      "min": 7.84,
+      "max": 200.67
+    },
+    "avg_dysfunction_days": {
+      "min": 0.0,
+      "max": 7.0
+    },
+    "BMI": {
+      "min": 15.0,
+      "max": 50.0
+    },
+    "mental_health_condition": {
+      "min": 0.0,
+      "max": 4.0
+    }
+  },
+  "risk_bands": {
+    "LOW": [
+      0.0,
+      0.4
+    ],
+    "MODERATE": [
+      0.4,
+      0.7
+    ],
+    "HIGH": [
+      0.7,
+      1.0
+    ]
+  },
+  "test_accuracy": 0.9412,
+  "observation_window_days": 7,
+  "note": "Trained on synthetic data. Screening demo only, not a diagnostic tool."
+}

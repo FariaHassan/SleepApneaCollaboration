@@ -1,0 +1,401 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="@drawable/user_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <!-- ── Header ────────────────────────────────── -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="10dp">
+
+            <ImageView
+                android:id="@+id/btnBack"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:src="@drawable/ic_back"
+                android:tint="#FFFFFF"
+                android:contentDescription="@null"/>
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="My Profile"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:layout_marginEnd="26dp"/>
+        </LinearLayout>
+
+        <!-- ── Avatar + name ─────────────────────────── -->
+        <com.example.sleepapnea2.ProfileAvatarView
+            android:id="@+id/avatarView"
+            android:layout_width="150dp"
+            android:layout_height="150dp"
+            android:layout_gravity="center_horizontal"/>
+
+        <TextView
+            android:id="@+id/tvName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="User"
+            android:textColor="#FFFFFF"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:layout_marginTop="6dp"/>
+
+        <TextView
+            android:id="@+id/tvSubInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Age — · —"
+            android:textColor="#9FB3C8"
+            android:textSize="13sp"
+            android:gravity="center"
+            android:layout_marginTop="2dp"/>
+
+        <!-- Gender toggle -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:orientation="horizontal"
+            android:layout_marginTop="10dp">
+
+            <Button
+                android:id="@+id/btnGenderMale"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:text="Male"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                android:backgroundTint="#3B82F6"
+                android:layout_marginEnd="8dp"/>
+
+            <Button
+                android:id="@+id/btnGenderFemale"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:text="Female"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                android:backgroundTint="#EC4899"/>
+
+            <Button
+                android:id="@+id/btnEditName"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:text="Edit"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                android:backgroundTint="#6366F1"
+                android:layout_marginStart="8dp"/>
+        </LinearLayout>
+
+        <!-- ── Goals card ────────────────────────────── -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="My Goals"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="8dp"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/glow_insight_bg"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <TextView
+                    android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:text="🎯 Target BMI"
+                    android:textColor="#C7D2FE" android:textSize="14sp"/>
+                <TextView
+                    android:id="@+id/tvGoalBmi"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="—" android:textColor="#FFFFFF" android:textSize="14sp"
+                    android:textStyle="bold"/>
+            </LinearLayout>
+
+            <View android:layout_width="match_parent" android:layout_height="1dp"
+                android:background="#22FFFFFF" android:layout_marginVertical="10dp"/>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <TextView
+                    android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:text="🛌 Target Sleep"
+                    android:textColor="#C7D2FE" android:textSize="14sp"/>
+                <TextView
+                    android:id="@+id/tvGoalSleep"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="—" android:textColor="#FFFFFF" android:textSize="14sp"
+                    android:textStyle="bold"/>
+            </LinearLayout>
+
+            <View android:layout_width="match_parent" android:layout_height="1dp"
+                android:background="#22FFFFFF" android:layout_marginVertical="10dp"/>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <TextView
+                    android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:text="🌙 Target Bedtime"
+                    android:textColor="#C7D2FE" android:textSize="14sp"/>
+                <TextView
+                    android:id="@+id/tvGoalBedtime"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="—" android:textColor="#FFFFFF" android:textSize="14sp"
+                    android:textStyle="bold"/>
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btnEditGoals"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:text="Set / Edit Goals"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:backgroundTint="#7C3AED"
+                android:layout_marginTop="14dp"/>
+        </LinearLayout>
+
+        <!-- ── Summary stats ─────────────────────────── -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Summary"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="8dp"/>
+
+        <!-- Row 1 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="10dp">
+
+            <LinearLayout
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:orientation="vertical"
+                android:background="@drawable/glow_cyan_bg" android:padding="14dp"
+                android:layout_marginEnd="5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Last Sleep" android:textColor="#8FE9FF" android:textSize="12sp"/>
+                <TextView android:id="@+id/tvStatLastSleep"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="— hrs" android:textColor="#FFFFFF" android:textSize="18sp"
+                    android:textStyle="bold" android:layout_marginTop="4dp"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:orientation="vertical"
+                android:background="@drawable/glow_white_bg" android:padding="14dp"
+                android:layout_marginStart="5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Total Tests" android:textColor="#E5E7EB" android:textSize="12sp"/>
+                <TextView android:id="@+id/tvStatTotalTests"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="0" android:textColor="#FFFFFF" android:textSize="18sp"
+                    android:textStyle="bold" android:layout_marginTop="4dp"/>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Row 2 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="10dp">
+
+            <LinearLayout
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:orientation="vertical"
+                android:background="@drawable/glow_insight_bg" android:padding="14dp"
+                android:layout_marginEnd="5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Avg BMI" android:textColor="#C7D2FE" android:textSize="12sp"/>
+                <TextView android:id="@+id/tvStatAvgBmi"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="—" android:textColor="#FFFFFF" android:textSize="18sp"
+                    android:textStyle="bold" android:layout_marginTop="4dp"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:orientation="vertical"
+                android:background="@drawable/glow_cyan_bg" android:padding="14dp"
+                android:layout_marginStart="5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Avg Sleep" android:textColor="#8FE9FF" android:textSize="12sp"/>
+                <TextView android:id="@+id/tvStatAvgSleep"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="— hrs" android:textColor="#FFFFFF" android:textSize="18sp"
+                    android:textStyle="bold" android:layout_marginTop="4dp"/>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Row 3 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:orientation="vertical"
+                android:background="@drawable/glow_white_bg" android:padding="14dp"
+                android:layout_marginEnd="5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Last Risk Score" android:textColor="#E5E7EB" android:textSize="12sp"/>
+                <TextView android:id="@+id/tvStatLastScore"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="—" android:textColor="#FFFFFF" android:textSize="18sp"
+                    android:textStyle="bold" android:layout_marginTop="4dp"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:orientation="vertical"
+                android:background="@drawable/glow_insight_bg" android:padding="14dp"
+                android:layout_marginStart="5dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Last Entry" android:textColor="#C7D2FE" android:textSize="12sp"/>
+                <TextView android:id="@+id/tvStatLastEntry"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="—" android:textColor="#FFFFFF" android:textSize="13sp"
+                    android:textStyle="bold" android:layout_marginTop="4dp"/>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ── Quick actions ─────────────────────────── -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Quick Actions"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="8dp"/>
+
+        <Button
+            android:id="@+id/btnApneaHistory"
+            android:layout_width="match_parent" android:layout_height="50dp"
+            android:text="My Sleep Apnea History"
+            android:textColor="#FFFFFF" android:backgroundTint="#0EA5E9"
+            android:layout_marginBottom="10dp"/>
+
+        <Button
+            android:id="@+id/btnInsomniaHistory"
+            android:layout_width="match_parent" android:layout_height="50dp"
+            android:text="My Insomnia History"
+            android:textColor="#FFFFFF" android:backgroundTint="#6366F1"
+            android:layout_marginBottom="10dp"/>
+
+        <Button
+            android:id="@+id/btnRecalcBmi"
+            android:layout_width="match_parent" android:layout_height="50dp"
+            android:text="Recalculate BMI"
+            android:textColor="#FFFFFF" android:backgroundTint="#10B981"
+            android:layout_marginBottom="10dp"/>
+
+        <Button
+            android:id="@+id/btnUpdateSleep"
+            android:layout_width="match_parent" android:layout_height="50dp"
+            android:text="Update Sleep Data"
+            android:textColor="#FFFFFF" android:backgroundTint="#F59E0B"/>
+
+        <!-- ── Settings ──────────────────────────────── -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Settings"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="8dp"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/glow_white_bg"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <TextView
+                    android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:text="☀️ Keep Screen Awake"
+                    android:textColor="#FFFFFF" android:textSize="14sp"/>
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switchKeepAwake"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+            </LinearLayout>
+
+            <View android:layout_width="match_parent" android:layout_height="1dp"
+                android:background="#22FFFFFF" android:layout_marginVertical="10dp"/>
+
+            <LinearLayout
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <TextView
+                    android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:text="🔔 Notifications"
+                    android:textColor="#FFFFFF" android:textSize="14sp"/>
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switchNotify"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+            </LinearLayout>
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnClearData"
+            android:layout_width="match_parent" android:layout_height="50dp"
+            android:text="Clear All Data"
+            android:textColor="#FFFFFF" android:backgroundTint="#EF4444"
+            android:layout_marginTop="14dp"/>
+
+        <Button
+            android:id="@+id/btnResetOnboarding"
+            android:layout_width="match_parent" android:layout_height="50dp"
+            android:text="Reset Onboarding"
+            android:textColor="#FFFFFF" android:backgroundTint="#64748B"
+            android:layout_marginTop="10dp"
+            android:layout_marginBottom="20dp"/>
+
+    </LinearLayout>
+</ScrollView>

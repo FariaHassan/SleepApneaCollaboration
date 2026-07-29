@@ -18,7 +18,7 @@ public class splash extends AppCompatActivity {
     private LottieAnimationView lottieView, load;
     private ImageView imageView;
     private TextView textView;
-    Animation imanim, teanim;
+    private Animation imanim, teanim;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -30,24 +30,27 @@ public class splash extends AppCompatActivity {
         imageView = findViewById(R.id.imageView);
         textView = findViewById(R.id.textview);
 
-        imanim = AnimationUtils.loadAnimation(this, R.anim.imageanim);
-        teanim = AnimationUtils.loadAnimation(this, R.anim.textanim);
-        imageView.setAnimation(imanim);
-        textView.setAnimation(teanim);
-
+        // Lottie animations
         lottieView.playAnimation();
         load.playAnimation();
 
+        // Load fade + pop animations
+        imanim = AnimationUtils.loadAnimation(this, R.anim.imageanim);
+        teanim = AnimationUtils.loadAnimation(this, R.anim.textanim);
+
+        // startAnimation is more reliable than setAnimation
+        imageView.startAnimation(imanim);
+        textView.startAnimation(teanim);
+
+        // Navigate after 3s
         new Handler().postDelayed(() -> {
-            // Check if user already submitted info
             SharedPreferences prefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
             boolean isSubmitted = prefs.getBoolean("isInfoSubmitted", false);
 
-            if (isSubmitted) {
-                startActivity(new Intent(splash.this, Dashboard.class));
-            } else {
-                startActivity(new Intent(splash.this, UserInfoActivity.class));
-            }
+            Intent intent = isSubmitted
+                    ? new Intent(splash.this, Dashboard.class)
+                    : new Intent(splash.this, UserInfoActivity.class);
+            startActivity(intent);
             finish();
         }, 3000);
     }
