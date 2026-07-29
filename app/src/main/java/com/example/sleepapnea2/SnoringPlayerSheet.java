@@ -10,6 +10,12 @@ import android.widget.TextView;
 
 import com.example.sleepapnea2.R;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+import android.media.MediaPlayer;
+import android.os.Handler;
+import android.widget.Toast;
+
+import java.io.File;
+import java.io.IOException;
 
 public class SnoringPlayerSheet extends BottomSheetDialogFragment {
 
@@ -22,6 +28,17 @@ public class SnoringPlayerSheet extends BottomSheetDialogFragment {
     public static final String ARG_AUDIO_PATH = "audio_path";
 
     private boolean isPlaying = true;
+    private MediaPlayer mediaPlayer;
+    private Handler handler = new Handler();
+
+    private Runnable seekUpdater = new Runnable() {
+        @Override
+        public void run() {
+            if (mediaPlayer != null && mediaPlayer.isPlaying()) {
+                handler.postDelayed(this, 200);
+            }
+        }
+    };
 
     // Static factory — call this from your activity to create the sheet
     public static SnoringPlayerSheet newInstance(
@@ -85,6 +102,55 @@ public class SnoringPlayerSheet extends BottomSheetDialogFragment {
         View badgeDot          = view.findViewById(R.id.badgeDot);
         ViewGroup badge        = view.findViewById(R.id.tvSeverityBadge);
 
+        if (audioPath != null && !audioPath.isEmpty()) {
+
+            File f = new File(audioPath);
+
+            android.util.Log.d("PlayerSheet",
+                    "Audio path: " + audioPath +
+                            " exists=" + f.exists() +
+                            " size=" + f.length());
+
+            if (f.exists() && f.length() > 0) {
+
+                try {
+
+                    mediaPlayer = new MediaPlayer();
+                    mediaPlayer.setDataSource(audioPath);
+                    mediaPlayer.prepare();
+
+                    mediaPlayer.start();
+                    isPlaying = true;
+                    btnPlay.setImageResource(R.drawable.ic_pause);
+
+                    handler.post(seekUpdater);
+
+                    mediaPlayer.setOnCompletionListener(mp -> {
+                        isPlaying = false;
+                        btnPlay.setImageResource(R.drawable.ic_play_circle);
+                        handler.removeCallbacks(seekUpdater);
+                        seekBar.setProgress(0);
+                    });
+
+                } catch (IOException e) {
+
+                    android.util.Log.e("PlayerSheet",
+                            "MediaPlayer failed: " + e.getMessage());
+
+                    Toast.makeText(getContext(),
+                            "Cannot play audio: " + e.getMessage(),
+                            Toast.LENGTH_LONG).show();
+                }
+
+            } else {
+
+                Toast.makeText(getContext(),
+                        "Audio clip not found. Re-run analysis to generate clips.",
+                        Toast.LENGTH_LONG).show();
+
+            }
+        }
+
         // --- Populate static data ---
         tvTitle.setText("Episode at " + time);
         tvSub.setText("Duration: " + duration + "  ·  " + avgDb);
@@ -95,7 +161,9 @@ public class SnoringPlayerSheet extends BottomSheetDialogFragment {
         tvTotal.setText(duration);
 
         // Severity color: yellow for Mild, red for Strong
-        boolean isMild = severity.equalsIgnoreCase("Mild");
+        boolean isMild = severity.equalsIgnoreCase("Mild")
+                || severity.equalsIgnoreCase("Low")
+                || severity.equalsIgnoreCase("Medium");
         int color = isMild
                 ? android.graphics.Color.parseColor("#FFCC66")
                 : android.graphics.Color.parseColor("#FF6B6B");
@@ -125,12 +193,25 @@ public class SnoringPlayerSheet extends BottomSheetDialogFragment {
 
         // --- Play / Pause toggle ---
         btnPlay.setOnClickListener(v -> {
-            isPlaying = !isPlaying;
-            btnPlay.setImageResource(isPlaying
-                    ? R.drawable.ic_pause
-                    : R.drawable.ic_play_circle);
-            // TODO: connect to your MediaPlayer here
+
+            if (mediaPlayer == null)
+                return;
+
+            if (mediaPlayer.isPlaying()) {
+
+                mediaPlayer.pause();
+                btnPlay.setImageResource(R.drawable.ic_play_circle);
+
+            } else {
+
+                mediaPlayer.start();
+                btnPlay.setImageResource(R.drawable.ic_pause);
+
+            }
+
         });
+
+
 
         // --- Seek bar ---
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -154,5 +235,16 @@ public class SnoringPlayerSheet extends BottomSheetDialogFragment {
             seekBar.setProgress(Math.min(100, current + 10));
             // TODO: mediaPlayer.seekTo(mediaPlayer.getCurrentPosition() + 10000)
         });
+    }
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+
+        handler.removeCallbacks(seekUpdater);
+
+        if (mediaPlayer != null) {
+            mediaPlayer.release();
+            mediaPlayer = null;
+        }
     }
 }

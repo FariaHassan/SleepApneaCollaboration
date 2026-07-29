@@ -16,26 +16,24 @@ import java.util.*;
  * The recording file has a known start time (e.g. 23:00:00).
  * We slide a 1-second window (22050 samples) with a 0.5s hop
  * over the entire PCM data. For each window:
- *   1. Run TFLite inference → snoring probability
- *   2. If probability >= threshold → mark that second as "snoring"
- *   3. Merge consecutive snoring windows into episodes
- *   4. Timestamp = recordingStartMs + (window_index × HOP_MS)
- *
- * Episode segmentation:
- * ─────────────────────────────────────────────────────────────
- * A new episode starts when a snoring window follows a gap of
- * >= MIN_GAP_MS of non-snoring. Episodes shorter than
- * MIN_EPISODE_MS are discarded as noise.
+ *   1. Filter out background noise/quiet windows via amplitude threshold
+ *   2. Run TFLite inference → snoring probability
+ *   3. If probability >= threshold → mark that second as "snoring"
+ *   4. Merge consecutive snoring windows into episodes
+ *   5. Discard short acoustic bursts (coughs/throat-clears)
+ *   6. Timestamp = recordingStartMs + (window_index × HOP_MS)
  */
 public class AudioProcessor {
 
     private static final String TAG = "AudioProcessor";
 
-    // Segmentation thresholds
-    private static final long  MIN_GAP_MS     = 2000;  // 2 s silence = new episode
-    private static final long  MIN_EPISODE_MS = 1000;  // discard clips < 1 s
-    private static final int   HOP_SAMPLES    = SnoringInferenceEngine.SAMPLES_PER_CLIP / 2; // 0.5s hop
-    private static final long  HOP_MS         = 500;
+    // Segmentation & Noise Filters
+    private static final long  MIN_GAP_MS           = 2000;   // 2 s silence = new episode
+    private static final long  MIN_EPISODE_MS       = 1000;   // discard clips < 1 s (filters coughs/bursts)
+    private static final float MIN_AMP_THRESHOLD    = 0.03f;  // ignore quiet background ambient noise
+    private static final int   MIN_SNORING_WINDOWS   = 2;      // must have at least 2 consecutive detections
+    private static final int   HOP_SAMPLES          = SnoringInferenceEngine.SAMPLES_PER_CLIP / 2; // 0.5s hop
+    private static final long  HOP_MS               = 500;
 
     private final Context              context;
     private final SnoringInferenceEngine engine;
@@ -50,11 +48,10 @@ public class AudioProcessor {
     /**
      * Analyse a WAV file recorded from sleep.
      *
-     * @param wavFilePath     absolute path to the WAV file
-     * @param recordingStartMs  epoch ms when recording started (from System.currentTimeMillis()
-     *                          saved when recording began)
-     * @param sessionId       unique id for this recording session
-     * @param date            "yyyy-MM-dd" date string
+     * @param wavFilePath      absolute path to the WAV file
+     * @param recordingStartMs epoch ms when recording started
+     * @param sessionId        unique id for this recording session
+     * @param date             "yyyy-MM-dd" date string
      * @return list of detected SnoringEpisode objects (not yet saved to DB)
      */
     public List<SnoringEpisode> processFile(
@@ -63,127 +60,134 @@ public class AudioProcessor {
             String sessionId,
             String date) throws IOException {
 
-        float[] pcm = readWavAsPcmFloat(wavFilePath);
-        Log.d(TAG, "Loaded PCM: " + pcm.length + " samples");
-
         List<SnoringEpisode> episodes = new ArrayList<>();
-        int totalSamples = pcm.length;
-        int clipSize     = SnoringInferenceEngine.SAMPLES_PER_CLIP;
 
-        // ── Step 1: slide window, collect snoring intervals ─────
-        List<long[]> snoringWindows = new ArrayList<>(); // [startMs, endMs, peakAmp, confidence*1000]
-        int snoringCount = 0;
-        for (int offset = 0; offset + clipSize <= totalSamples; offset += HOP_SAMPLES) {
-            float[] clip = Arrays.copyOfRange(pcm, offset, offset + clipSize);
+        try {
+            float[] pcm = readWavAsPcmFloat(wavFilePath);
+            Log.d(TAG, "Loaded PCM: " + pcm.length + " samples");
 
-            // DEBUG: check if audio window has actual sound
-            float maxAmp = 0f;
-            for (float s : clip) maxAmp = Math.max(maxAmp, Math.abs(s));
-            Log.d(TAG, "Window offset=" + offset + " maxAmplitude=" + maxAmp);
+            int totalSamples = pcm.length;
+            int clipSize     = SnoringInferenceEngine.SAMPLES_PER_CLIP;
 
-            float confidence = engine.predict(clip);
+            // ── Step 1: slide window, collect snoring intervals ─────
+            List<long[]> snoringWindows = new ArrayList<>(); // [startMs, endMs, peakAmp, avgAmp, confidence*1000]
+            int snoringCount = 0;
 
-            Log.d(TAG, "Window confidence = " + confidence);
+            for (int offset = 0; offset + clipSize <= totalSamples; offset += HOP_SAMPLES) {
+                float[] clip = Arrays.copyOfRange(pcm, offset, offset + clipSize);
 
-            if (confidence >= SnoringInferenceEngine.SNORING_THRESHOLD) {
+                // Check amplitude to reject room noise before running inference
+                float maxAmp = peakAmplitude(clip);
+                if (maxAmp < MIN_AMP_THRESHOLD) {
+                    continue; // Skip silent or ambient noise windows
+                }
 
-                snoringCount++;
+                float confidence = engine.predict(clip);
 
-                Log.d(TAG, "SNORING DETECTED!");
+                if (confidence >= SnoringInferenceEngine.SNORING_THRESHOLD) {
+                    snoringCount++;
 
-                long windowStartMs = recordingStartMs + (long)(offset / (float) SnoringInferenceEngine.TARGET_SR * 1000);
-                long windowEndMs   = windowStartMs + 1000;
+                    long windowStartMs = recordingStartMs + (long)(offset / (float) SnoringInferenceEngine.TARGET_SR * 1000);
+                    long windowEndMs   = windowStartMs + 1000;
 
-                Log.d(TAG,
-                        "Start: " + windowStartMs +
-                                " End: " + windowEndMs +
-                                " Confidence: " + confidence);
+                    float avg = avgAmplitude(clip);
 
-                float peak = peakAmplitude(clip);
-                float avg  = avgAmplitude(clip);
-
-                snoringWindows.add(new long[]{
-                        windowStartMs,
-                        windowEndMs,
-                        (long)(peak * 1_000_000),
-                        (long)(avg * 1_000_000),
-                        (long)(confidence * 1_000_000)
-                });
+                    snoringWindows.add(new long[]{
+                            windowStartMs,
+                            windowEndMs,
+                            (long)(maxAmp * 1_000_000),
+                            (long)(avg * 1_000_000),
+                            (long)(confidence * 1_000_000)
+                    });
+                }
             }
 
+            Log.d(TAG, "TOTAL SNORING WINDOWS DETECTED: " + snoringCount);
+            if (snoringWindows.isEmpty()) return episodes;
 
+            // ── Step 2: merge consecutive windows into episodes ─────
+            List<long[]> merged = mergeWindows(snoringWindows);
+
+            // ── Step 3: build SnoringEpisode objects ────────────────
+            String clipsDir = context.getExternalFilesDir("snoring_clips") + "/" + date;
+            new File(clipsDir).mkdirs();
+
+            int episodeNum = 1;
+            for (long[] ep : merged) {
+                long startMs     = ep[0];
+                long endMs       = ep[1];
+                long durMs       = endMs - startMs;
+                long windowCount = ep[5]; // Count of merged detection windows
+
+                // FILTER OUT COUGHS: Discard episodes under 1s or with fewer than 2 detections
+                if (durMs < MIN_EPISODE_MS || windowCount < MIN_SNORING_WINDOWS) {
+                    Log.d(TAG, "Discarded short burst/cough (Duration: " + durMs + "ms, Windows: " + windowCount + ")");
+                    continue;
+                }
+
+                float peak       = ep[2] / 1_000_000f;
+                float avg        = ep[3] / 1_000_000f;
+                float confidence = ep[4] / 1_000_000f;
+
+                int startSample = (int)((startMs - recordingStartMs) / 1000f * SnoringInferenceEngine.TARGET_SR);
+                int endSample   = Math.min((int)((endMs - recordingStartMs) / 1000f * SnoringInferenceEngine.TARGET_SR), pcm.length);
+
+                // Cap clip at 7 seconds maximum
+                int maxClipSamples = (int)(7.0f * SnoringInferenceEngine.TARGET_SR);
+                if (endSample - startSample > maxClipSamples) {
+                    endSample = startSample + maxClipSamples;
+                }
+
+                float[] clip    = Arrays.copyOfRange(pcm, startSample, endSample);
+
+                String clipPath = clipsDir + "/episode_" + episodeNum + ".wav";
+                saveAsWav(clip, clipPath, SnoringInferenceEngine.TARGET_SR);
+
+                SnoringEpisode episode = new SnoringEpisode();
+                episode.date          = date;
+                episode.sessionId     = sessionId;
+                episode.startTimeMs   = startMs;
+                episode.endTimeMs     = endMs;
+                episode.durationSec   = durMs / 1000f;
+                episode.confidence    = confidence;
+                episode.intensity     = SnoringEpisode.intensityFromConfidence(confidence);
+                episode.peakAmplitude = peak;
+                episode.avgAmplitude  = avg;
+                episode.audioFilePath = clipPath;
+
+                episodes.add(episode);
+                episodeNum++;
+            }
+
+            Log.d(TAG, "Detected " + episodes.size() + " valid snoring episodes");
+            return episodes;
+
+        } finally {
+            engine.close();
         }
-        Log.d(TAG, "TOTAL SNORING WINDOWS: " + snoringCount);
-        Log.d(TAG, "==================================");
-        Log.d(TAG, "TOTAL SNORING WINDOWS = " + snoringCount);
-        Log.d(TAG, "==================================");
-        if (snoringWindows.isEmpty()) return episodes;
-
-        // ── Step 2: merge consecutive windows into episodes ─────
-        List<long[]> merged = mergeWindows(snoringWindows);
-
-        // ── Step 3: build SnoringEpisode objects ────────────────
-        String clipsDir = context.getExternalFilesDir("snoring_clips") + "/" + date;
-        new File(clipsDir).mkdirs();
-
-        int episodeNum = 1;
-        for (long[] ep : merged) {
-            long startMs = ep[0];
-            long endMs   = ep[1];
-            long durMs   = endMs - startMs;
-
-            if (durMs < MIN_EPISODE_MS) continue;
-
-            float peak       = ep[2] / 1_000_000f;
-            float avg        = ep[3] / 1_000_000f;
-            float confidence = ep[4] / 1_000_000f;
-
-            // Extract and save audio clip
-            int startSample = (int)((startMs - recordingStartMs) / 1000f * SnoringInferenceEngine.TARGET_SR);
-            int endSample   = Math.min((int)((endMs - recordingStartMs) / 1000f * SnoringInferenceEngine.TARGET_SR), pcm.length);
-            float[] clip    = Arrays.copyOfRange(pcm, startSample, endSample);
-
-            String clipPath = clipsDir + "/episode_" + episodeNum + ".wav";
-            saveAsWav(clip, clipPath, SnoringInferenceEngine.TARGET_SR);
-
-            SnoringEpisode episode = new SnoringEpisode();
-            episode.date          = date;
-            episode.sessionId     = sessionId;
-            episode.startTimeMs   = startMs;
-            episode.endTimeMs     = endMs;
-            episode.durationSec   = durMs / 1000f;
-            episode.confidence    = confidence;
-            episode.intensity     = SnoringEpisode.intensityFromConfidence(confidence);
-            episode.peakAmplitude = peak;
-            episode.avgAmplitude  = avg;
-            episode.audioFilePath = clipPath;
-
-            episodes.add(episode);
-            episodeNum++;
-        }
-
-        engine.close();
-        Log.d(TAG, "Detected " + episodes.size() + " episodes");
-        return episodes;
     }
 
     // ── Window merging ──────────────────────────────────────────
 
     private List<long[]> mergeWindows(List<long[]> windows) {
         List<long[]> merged = new ArrayList<>();
-        long[] current = windows.get(0).clone();
+
+        // Element format: [startMs, endMs, peakAmp, avgAmp, maxConfidence, windowCount]
+        long[] w0 = windows.get(0);
+        long[] current = new long[]{w0[0], w0[1], w0[2], w0[3], w0[4], 1};
 
         for (int i = 1; i < windows.size(); i++) {
             long[] w = windows.get(i);
             if (w[0] - current[1] <= MIN_GAP_MS) {
                 // Extend current episode
                 current[1] = w[1];
-                current[2] = Math.max(current[2], w[2]); // keep peak
-                current[3] = (current[3] + w[3]) / 2;   // avg amplitude
+                current[2] = Math.max(current[2], w[2]); // keep peak amplitude
+                current[3] = (current[3] + w[3]) / 2;    // avg amplitude
                 current[4] = Math.max(current[4], w[4]); // keep highest confidence
+                current[5] += 1;                         // increment window count
             } else {
                 merged.add(current);
-                current = w.clone();
+                current = new long[]{w[0], w[1], w[2], w[3], w[4], 1};
             }
         }
         merged.add(current);

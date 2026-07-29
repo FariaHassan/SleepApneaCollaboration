@@ -27,13 +27,13 @@ public class WaveformView extends View {
     public void setBars(int[] bars, int progressPercent) {
         this.bars = bars;
         this.progressPercent = progressPercent;
-        invalidate();
+        postInvalidate(); // Safe for both Main and Background threads
     }
 
     // Call this when seek bar moves
     public void setProgress(int progressPercent) {
         this.progressPercent = progressPercent;
-        invalidate();
+        postInvalidate(); // Safe for both Main and Background threads
     }
 
     @Override

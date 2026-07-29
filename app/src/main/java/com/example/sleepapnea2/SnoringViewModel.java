@@ -4,7 +4,9 @@ import android.app.Application;
 import androidx.annotation.NonNull;
 import androidx.lifecycle.*;
 
+import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -59,20 +61,26 @@ public class SnoringViewModel extends AndroidViewModel {
 
     /**
      * Returns a ComparisonResult comparing yesterday vs today.
-     * Observes last7Days LiveData; call this inside an observer.
+     * Checks explicitly that last7.get(1) corresponds to yesterday's date.
      */
     public ComparisonResult buildComparison(List<DailySummary> last7) {
         if (last7 == null || last7.size() < 2) return null;
+
         DailySummary todayData     = last7.get(0);
         DailySummary yesterdayData = last7.get(1);
 
+        // Verify that yesterdayData is strictly the consecutive calendar day before todayData
+        if (!isConsecutiveYesterday(todayData.date, yesterdayData.date)) {
+            return null; // Skipped day detected; safe to abort comparison
+        }
+
         ComparisonResult result = new ComparisonResult();
-        result.todayHigh     = todayData.highEpisodes;
-        result.todayMedium   = todayData.mediumEpisodes;
-        result.todayLow      = todayData.lowEpisodes;
-        result.yesterdayHigh = yesterdayData.highEpisodes;
+        result.todayHigh       = todayData.highEpisodes;
+        result.todayMedium     = todayData.mediumEpisodes;
+        result.todayLow        = todayData.lowEpisodes;
+        result.yesterdayHigh   = yesterdayData.highEpisodes;
         result.yesterdayMedium = yesterdayData.mediumEpisodes;
-        result.yesterdayLow  = yesterdayData.lowEpisodes;
+        result.yesterdayLow    = yesterdayData.lowEpisodes;
 
         if (yesterdayData.totalEpisodes > 0) {
             float diff = todayData.totalEpisodes - yesterdayData.totalEpisodes;
@@ -81,6 +89,29 @@ public class SnoringViewModel extends AndroidViewModel {
         }
 
         return result;
+    }
+
+    /**
+     * Helper to verify date string sequence ("yyyy-MM-dd").
+     */
+    private boolean isConsecutiveYesterday(String todayStr, String yesterdayStr) {
+        if (todayStr == null || yesterdayStr == null) return false;
+
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
+        try {
+            Date todayDate = sdf.parse(todayStr);
+            Date yesterdayDate = sdf.parse(yesterdayStr);
+
+            if (todayDate == null || yesterdayDate == null) return false;
+
+            Calendar cal = Calendar.getInstance();
+            cal.setTime(todayDate);
+            cal.add(Calendar.DAY_OF_YEAR, -1);
+
+            return sdf.format(cal.getTime()).equals(yesterdayStr);
+        } catch (ParseException e) {
+            return false;
+        }
     }
 
     // ── Inner classes ────────────────────────────────────────────
