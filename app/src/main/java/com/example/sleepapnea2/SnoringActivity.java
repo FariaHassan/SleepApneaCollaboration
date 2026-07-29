@@ -522,17 +522,36 @@ public class SnoringActivity extends AppCompatActivity {
     // ════════════════════════════════════════════════════════════
     private void checkAndRunAnalysis() {
         SharedPreferences prefs = getSharedPreferences("SleepPrefs", MODE_PRIVATE);
-        boolean recordingReady  = prefs.getBoolean("recording_ready", false);
-        String  wavPath         = prefs.getString("last_wav_path",    null);
-        long    startMs         = prefs.getLong("recording_start_ms", 0);
-        float   durationSec    = prefs.getFloat("sleep_duration_sec", 0);
+
+        boolean recordingReady = prefs.getBoolean("recording_ready", false);
+        String  wavPath        = prefs.getString("last_wav_path",    null);
+        long    startMs        = prefs.getLong("recording_start_ms", 0);
+        float   durationSec   = prefs.getFloat("sleep_duration_sec", 0);
+
+        // DEBUG — show exactly what SharedPreferences contains
+        Toast.makeText(this,
+                "ready=" + recordingReady +
+                        "\npath=" + (wavPath != null ? "EXISTS" : "NULL") +
+                        "\nduration=" + durationSec + "s",
+                Toast.LENGTH_LONG).show();
 
         if (recordingReady && wavPath != null) {
-            Toast.makeText(this, "Analysing your sleep...", Toast.LENGTH_SHORT).show();
+            // Check file actually exists
+            java.io.File f = new java.io.File(wavPath);
+            Toast.makeText(this,
+                    "File exists=" + f.exists() +
+                            " size=" + f.length() / 1024 + "KB",
+                    Toast.LENGTH_LONG).show();
+
+            Toast.makeText(this, "▶ Running analysis...", Toast.LENGTH_SHORT).show();
             startAnalysis(wavPath, startMs, durationSec);
             prefs.edit().putBoolean("recording_ready", false).apply();
+
         } else {
-            Toast.makeText(this, "Showing previous results", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this,
+                    "❌ No recording found\nready=" + recordingReady +
+                            "\nwavPath=" + wavPath,
+                    Toast.LENGTH_LONG).show();
         }
     }
 

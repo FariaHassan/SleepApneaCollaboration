@@ -1,17 +1,20 @@
 package com.example.sleepapnea2;
 
+import android.annotation.SuppressLint;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
 import android.util.Log;
 import java.io.*;
-import java.nio.ByteOrder;
 
 public class SleepRecorder {
 
     private static final String TAG         = "SleepRecorder";
-    private static final int SAMPLE_RATE = 16000;
-    private static final int    CHANNEL     = android.media.AudioFormat.CHANNEL_IN_MONO;
-    private static final int    ENCODING    = android.media.AudioFormat.ENCODING_PCM_16BIT;
+    private static final int    SAMPLE_RATE = 16000;
+    private static final int    CHANNEL     = AudioFormat.CHANNEL_IN_MONO;
+    private static final int    ENCODING    = AudioFormat.ENCODING_PCM_16BIT;
 
-    private android.media.AudioRecord audioRecord;
+    private AudioRecord audioRecord;
     private Thread  recordingThread;
     private boolean isRecording = false;
 
@@ -19,20 +22,36 @@ public class SleepRecorder {
     private long   recordingStartMs;
 
     // ── Start recording ──────────────────────────────────────────
+    @SuppressLint("MissingPermission")
     public void startRecording(String outputWavPath) {
         outputPath       = outputWavPath;
         recordingStartMs = System.currentTimeMillis();
 
-        int bufferSize = android.media.AudioRecord.getMinBufferSize(
-                SAMPLE_RATE, CHANNEL, ENCODING);
+        int bufferSize = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL, ENCODING);
 
-        audioRecord = new android.media.AudioRecord(
-                android.media.MediaRecorder.AudioSource.MIC,
+        // Fix: Ensure the buffer size is valid for the device hardware
+        if (bufferSize == AudioRecord.ERROR || bufferSize == AudioRecord.ERROR_BAD_VALUE) {
+            Log.e(TAG, "AudioRecord buffer size error");
+            return;
+        }
+
+        audioRecord = new AudioRecord(
+                MediaRecorder.AudioSource.MIC,
                 SAMPLE_RATE,
                 CHANNEL,
                 ENCODING,
                 bufferSize
         );
+
+        // Fix: Prevent IllegalStateException by verifying successful initialization
+        if (audioRecord.getState() != AudioRecord.STATE_INITIALIZED) {
+            Log.e(TAG, "AudioRecord initialization failed");
+            if (audioRecord != null) {
+                audioRecord.release();
+                audioRecord = null;
+            }
+            return;
+        }
 
         audioRecord.startRecording();
         isRecording = true;
@@ -51,14 +70,20 @@ public class SleepRecorder {
         } catch (InterruptedException e) {
             Log.e(TAG, "Thread join failed", e);
         }
+
         if (audioRecord != null) {
-            audioRecord.stop();
+            // Fix: Only stop if it was properly initialized
+            if (audioRecord.getState() == AudioRecord.STATE_INITIALIZED) {
+                audioRecord.stop();
+            }
             audioRecord.release();
             audioRecord = null;
         }
+
         long  durationMs  = System.currentTimeMillis() - recordingStartMs;
         float durationSec = durationMs / 1000f;
         Log.d(TAG, "Recording stopped. Duration: " + durationSec + "s");
+
         return new StopResult(outputPath, recordingStartMs, durationSec);
     }
 
