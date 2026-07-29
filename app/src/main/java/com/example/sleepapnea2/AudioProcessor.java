@@ -9,31 +9,20 @@ import java.nio.ByteOrder;
 import java.util.*;
 
 /**
- * Processes a WAV file recorded during sleep.
- *
- * How timestamps work:
- * ─────────────────────────────────────────────────────────────
- * The recording file has a known start time (e.g. 23:00:00).
- * We slide a 1-second window (22050 samples) with a 0.5s hop
- * over the entire PCM data. For each window:
- *   1. Filter out background noise/quiet windows via amplitude threshold
- *   2. Run TFLite inference → snoring probability
- *   3. If probability >= threshold → mark that second as "snoring"
- *   4. Merge consecutive snoring windows into episodes
- *   5. Discard short acoustic bursts (coughs/throat-clears)
- *   6. Timestamp = recordingStartMs + (window_index × HOP_MS)
+ * Processes a WAV file recorded during sleep and splits detected audio into
+ * individual, distinct snoring episodes.
  */
 public class AudioProcessor {
 
     private static final String TAG = "AudioProcessor";
 
-    // Segmentation & Noise Filters
-    private static final long  MIN_GAP_MS           = 2000;   // 2 s silence = new episode
-    private static final long  MIN_EPISODE_MS       = 1000;   // discard clips < 1 s (filters coughs/bursts)
-    private static final float MIN_AMP_THRESHOLD    = 0.03f;  // ignore quiet background ambient noise
-    private static final int   MIN_SNORING_WINDOWS   = 2;      // must have at least 2 consecutive detections
+    // ── Calibrated Segmentation & Noise Filters ─────────────────
+    private static final long  MIN_GAP_MS           = 1000;   // 1.0s silence = split into new episode
+    private static final long  MAX_EPISODE_MS       = 8000;   // 8s max duration per episode clip
+    private static final long  MIN_EPISODE_MS       = 500;    // Discard noise bursts < 0.5s
+    private static final float MIN_AMP_THRESHOLD    = 0.01f;  // Lowered to capture soft nightstand snoring
+    private static final int   MIN_SNORING_WINDOWS   = 1;      // Allow short 1-window snore bursts
     private static final int   HOP_SAMPLES          = SnoringInferenceEngine.SAMPLES_PER_CLIP / 2; // 0.5s hop
-    private static final long  HOP_MS               = 500;
 
     private final Context              context;
     private final SnoringInferenceEngine engine;
@@ -43,8 +32,6 @@ public class AudioProcessor {
         this.engine  = new SnoringInferenceEngine(context);
     }
 
-    // ── Main entry point ────────────────────────────────────────
-
     /**
      * Analyse a WAV file recorded from sleep.
      *
@@ -52,7 +39,7 @@ public class AudioProcessor {
      * @param recordingStartMs epoch ms when recording started
      * @param sessionId        unique id for this recording session
      * @param date             "yyyy-MM-dd" date string
-     * @return list of detected SnoringEpisode objects (not yet saved to DB)
+     * @return list of detected SnoringEpisode objects
      */
     public List<SnoringEpisode> processFile(
             String wavFilePath,
@@ -66,20 +53,24 @@ public class AudioProcessor {
             float[] pcm = readWavAsPcmFloat(wavFilePath);
             Log.d(TAG, "Loaded PCM: " + pcm.length + " samples");
 
+            if (pcm.length == 0) {
+                Log.e(TAG, "Loaded PCM is empty. Check WAV file path.");
+                return episodes;
+            }
+
             int totalSamples = pcm.length;
             int clipSize     = SnoringInferenceEngine.SAMPLES_PER_CLIP;
 
-            // ── Step 1: slide window, collect snoring intervals ─────
+            // ── Step 1: Slide window, collect snoring intervals ─────
             List<long[]> snoringWindows = new ArrayList<>(); // [startMs, endMs, peakAmp, avgAmp, confidence*1000]
             int snoringCount = 0;
 
             for (int offset = 0; offset + clipSize <= totalSamples; offset += HOP_SAMPLES) {
                 float[] clip = Arrays.copyOfRange(pcm, offset, offset + clipSize);
 
-                // Check amplitude to reject room noise before running inference
                 float maxAmp = peakAmplitude(clip);
                 if (maxAmp < MIN_AMP_THRESHOLD) {
-                    continue; // Skip silent or ambient noise windows
+                    continue; // Skip complete silence
                 }
 
                 float confidence = engine.predict(clip);
@@ -89,8 +80,7 @@ public class AudioProcessor {
 
                     long windowStartMs = recordingStartMs + (long)(offset / (float) SnoringInferenceEngine.TARGET_SR * 1000);
                     long windowEndMs   = windowStartMs + 1000;
-
-                    float avg = avgAmplitude(clip);
+                    float avg          = avgAmplitude(clip);
 
                     snoringWindows.add(new long[]{
                             windowStartMs,
@@ -105,10 +95,10 @@ public class AudioProcessor {
             Log.d(TAG, "TOTAL SNORING WINDOWS DETECTED: " + snoringCount);
             if (snoringWindows.isEmpty()) return episodes;
 
-            // ── Step 2: merge consecutive windows into episodes ─────
+            // ── Step 2: Split and merge windows into distinct episodes ─────
             List<long[]> merged = mergeWindows(snoringWindows);
 
-            // ── Step 3: build SnoringEpisode objects ────────────────
+            // ── Step 3: Export audio clips and build SnoringEpisode objects ─
             String clipsDir = context.getExternalFilesDir("snoring_clips") + "/" + date;
             new File(clipsDir).mkdirs();
 
@@ -117,11 +107,11 @@ public class AudioProcessor {
                 long startMs     = ep[0];
                 long endMs       = ep[1];
                 long durMs       = endMs - startMs;
-                long windowCount = ep[5]; // Count of merged detection windows
+                long windowCount = ep[5];
 
-                // FILTER OUT COUGHS: Discard episodes under 1s or with fewer than 2 detections
+                // Filter out spurious short noise spikes
                 if (durMs < MIN_EPISODE_MS || windowCount < MIN_SNORING_WINDOWS) {
-                    Log.d(TAG, "Discarded short burst/cough (Duration: " + durMs + "ms, Windows: " + windowCount + ")");
+                    Log.d(TAG, "Discarded noise burst (Duration: " + durMs + "ms, Windows: " + windowCount + ")");
                     continue;
                 }
 
@@ -132,13 +122,7 @@ public class AudioProcessor {
                 int startSample = (int)((startMs - recordingStartMs) / 1000f * SnoringInferenceEngine.TARGET_SR);
                 int endSample   = Math.min((int)((endMs - recordingStartMs) / 1000f * SnoringInferenceEngine.TARGET_SR), pcm.length);
 
-                // Cap clip at 7 seconds maximum
-                int maxClipSamples = (int)(7.0f * SnoringInferenceEngine.TARGET_SR);
-                if (endSample - startSample > maxClipSamples) {
-                    endSample = startSample + maxClipSamples;
-                }
-
-                float[] clip    = Arrays.copyOfRange(pcm, startSample, endSample);
+                float[] clip = Arrays.copyOfRange(pcm, startSample, endSample);
 
                 String clipPath = clipsDir + "/episode_" + episodeNum + ".wav";
                 saveAsWav(clip, clipPath, SnoringInferenceEngine.TARGET_SR);
@@ -159,7 +143,7 @@ public class AudioProcessor {
                 episodeNum++;
             }
 
-            Log.d(TAG, "Detected " + episodes.size() + " valid snoring episodes");
+            Log.d(TAG, "Detected " + episodes.size() + " distinct snoring episodes");
             return episodes;
 
         } finally {
@@ -167,29 +151,36 @@ public class AudioProcessor {
         }
     }
 
-    // ── Window merging ──────────────────────────────────────────
+    // ── Window merging & segmentation ──────────────────────────
 
     private List<long[]> mergeWindows(List<long[]> windows) {
         List<long[]> merged = new ArrayList<>();
+        if (windows.isEmpty()) return merged;
 
-        // Element format: [startMs, endMs, peakAmp, avgAmp, maxConfidence, windowCount]
         long[] w0 = windows.get(0);
+        // Element format: [startMs, endMs, peakAmp, totalAvgAmpSum, maxConfidence, windowCount]
         long[] current = new long[]{w0[0], w0[1], w0[2], w0[3], w0[4], 1};
 
         for (int i = 1; i < windows.size(); i++) {
             long[] w = windows.get(i);
-            if (w[0] - current[1] <= MIN_GAP_MS) {
-                // Extend current episode
-                current[1] = w[1];
-                current[2] = Math.max(current[2], w[2]); // keep peak amplitude
-                current[3] = (current[3] + w[3]) / 2;    // avg amplitude
-                current[4] = Math.max(current[4], w[4]); // keep highest confidence
-                current[5] += 1;                         // increment window count
+            long silenceGap  = w[0] - current[1];
+            long newDuration = w[1] - current[0];
+
+            // Merge IF silence gap is small AND episode duration stays under MAX_EPISODE_MS
+            if (silenceGap <= MIN_GAP_MS && newDuration <= MAX_EPISODE_MS) {
+                current[1] = w[1];                         // extend end time
+                current[2] = Math.max(current[2], w[2]);   // peak amplitude
+                current[3] += w[3];                        // sum average amplitudes
+                current[4] = Math.max(current[4], w[4]);   // highest confidence
+                current[5] += 1;                           // window count
             } else {
+                // Compute true average amplitude before finishing episode
+                current[3] = current[3] / current[5];
                 merged.add(current);
                 current = new long[]{w[0], w[1], w[2], w[3], w[4], 1};
             }
         }
+        current[3] = current[3] / current[5];
         merged.add(current);
         return merged;
     }
@@ -210,39 +201,57 @@ public class AudioProcessor {
 
     // ── WAV I/O ─────────────────────────────────────────────────
 
-    /**
-     * Reads a 16-bit PCM WAV file and returns normalised float[-1, 1] samples.
-     * Resamples to TARGET_SR if the file SR differs.
-     */
     public float[] readWavAsPcmFloat(String path) throws IOException {
-        FileInputStream fis = new FileInputStream(path);
+        File file = new File(path);
+        if (!file.exists()) {
+            Log.e(TAG, "File does not exist: " + path);
+            return new float[0];
+        }
+
+        FileInputStream fis = new FileInputStream(file);
         DataInputStream dis = new DataInputStream(new BufferedInputStream(fis));
 
-        // Read RIFF header
-        byte[] riff = new byte[4]; dis.read(riff); // "RIFF"
-        readInt(dis);                               // chunk size
-        byte[] wave = new byte[4]; dis.read(wave); // "WAVE"
+        byte[] riff = new byte[4]; dis.readFully(riff);
+        readInt(dis);
+        byte[] wave = new byte[4]; dis.readFully(wave);
 
-        // Read fmt sub-chunk
-        byte[] fmt = new byte[4]; dis.read(fmt);   // "fmt "
-        int    subChunkSize = Integer.reverseBytes(readInt(dis));
-        int    audioFormat  = Short.reverseBytes(readShort(dis)) & 0xFFFF;
-        int    numChannels  = Short.reverseBytes(readShort(dis)) & 0xFFFF;
-        int    sampleRate   = Integer.reverseBytes(readInt(dis));
-        readInt(dis);  // byte rate
-        readShort(dis); // block align
-        int bitsPerSample   = Short.reverseBytes(readShort(dis)) & 0xFFFF;
-        if (subChunkSize > 16) dis.skipBytes(subChunkSize - 16);
+        int sampleRate = SnoringInferenceEngine.TARGET_SR;
+        int numChannels = 1;
+        int bitsPerSample = 16;
+        byte[] rawData = null;
 
-        // Read data sub-chunk
-        byte[] dataId = new byte[4]; dis.read(dataId); // "data"
-        int dataSize = Integer.reverseBytes(readInt(dis));
-        byte[] rawData = new byte[dataSize];
-        dis.readFully(rawData);
+        while (dis.available() > 0) {
+            byte[] chunkId = new byte[4];
+            if (dis.read(chunkId) < 4) break;
+            int chunkSize = Integer.reverseBytes(readInt(dis));
+            int paddedSize = (chunkSize % 2 != 0) ? chunkSize + 1 : chunkSize;
+            String id = new String(chunkId);
+
+            if (id.equals("fmt ")) {
+                int subChunkSize = chunkSize;
+                int audioFormat  = Short.reverseBytes(readShort(dis)) & 0xFFFF;
+                numChannels      = Short.reverseBytes(readShort(dis)) & 0xFFFF;
+                sampleRate       = Integer.reverseBytes(readInt(dis));
+                readInt(dis);
+                readShort(dis);
+                bitsPerSample    = Short.reverseBytes(readShort(dis)) & 0xFFFF;
+
+                if (subChunkSize > 16) dis.skipBytes(subChunkSize - 16);
+                if (subChunkSize % 2 != 0) dis.skipBytes(1);
+            } else if (id.equals("data")) {
+                rawData = new byte[chunkSize];
+                dis.readFully(rawData);
+                if (chunkSize % 2 != 0) dis.skipBytes(1);
+                break;
+            } else {
+                dis.skipBytes(paddedSize);
+            }
+        }
         dis.close();
 
-        // Convert bytes → float
-        int numSamples = dataSize / (bitsPerSample / 8);
+        if (rawData == null) return new float[0];
+
+        int numSamples = rawData.length / (bitsPerSample / 8);
         float[] samples = new float[numSamples];
         ByteBuffer buf = ByteBuffer.wrap(rawData).order(ByteOrder.LITTLE_ENDIAN);
 
@@ -256,7 +265,6 @@ public class AudioProcessor {
             }
         }
 
-        // Mix down to mono if stereo
         if (numChannels == 2) {
             float[] mono = new float[numSamples / 2];
             for (int i = 0; i < mono.length; i++) {
@@ -265,7 +273,6 @@ public class AudioProcessor {
             samples = mono;
         }
 
-        // Resample if needed
         if (sampleRate != SnoringInferenceEngine.TARGET_SR) {
             samples = resample(samples, sampleRate, SnoringInferenceEngine.TARGET_SR);
         }
@@ -273,7 +280,6 @@ public class AudioProcessor {
         return samples;
     }
 
-    /** Linear interpolation resampler */
     private float[] resample(float[] input, int fromSr, int toSr) {
         int outLen = (int)((long) input.length * toSr / fromSr);
         float[] out = new float[outLen];
@@ -288,36 +294,31 @@ public class AudioProcessor {
         return out;
     }
 
-    /** Saves float PCM as 16-bit mono WAV */
     public static void saveAsWav(float[] samples, String path, int sampleRate) throws IOException {
         int dataSize = samples.length * 2;
         FileOutputStream fos = new FileOutputStream(path);
         DataOutputStream dos = new DataOutputStream(new BufferedOutputStream(fos));
 
-        // RIFF header
         dos.writeBytes("RIFF");
         writeIntLE(dos, 36 + dataSize);
         dos.writeBytes("WAVE");
         dos.writeBytes("fmt ");
-        writeIntLE(dos,  16);          // subchunk size
-        writeShortLE(dos, (short) 1); // PCM
-        writeShortLE(dos, (short) 1); // mono
+        writeIntLE(dos, 16);
+        writeShortLE(dos, (short) 1);
+        writeShortLE(dos, (short) 1);
         writeIntLE(dos, sampleRate);
-        writeIntLE(dos, sampleRate * 2); // byte rate
-        writeShortLE(dos, (short) 2);    // block align
-        writeShortLE(dos, (short) 16);   // bits per sample
+        writeIntLE(dos, sampleRate * 2);
+        writeShortLE(dos, (short) 2);
+        writeShortLE(dos, (short) 16);
         dos.writeBytes("data");
         writeIntLE(dos, dataSize);
 
-        // Samples
         for (float s : samples) {
             short val = (short) Math.max(-32768, Math.min(32767, (int)(s * 32767)));
             writeShortLE(dos, val);
         }
         dos.close();
     }
-
-    // ── Little-endian helpers ────────────────────────────────────
 
     private static int   readInt(DataInputStream d)   throws IOException { return d.readInt(); }
     private static short readShort(DataInputStream d) throws IOException { return d.readShort(); }

@@ -16,7 +16,7 @@ import java.nio.channels.FileChannel;
  *
  * Model: snore_model.tflite
  * Input : float32[1, 40, 32, 1]  — log-mel spectrogram
- *          40 mel bins × 32 time frames × 1 channel
+ *         40 mel bins × 32 time frames × 1 channel
  * Output: float32[1, 1]          — sigmoid snoring probability
  *
  * Audio config (from model_config.json):
@@ -37,15 +37,17 @@ public class SnoringInferenceEngine {
     // ── Audio config ─────────────────────────────────────────────
     public static final int   TARGET_SR        = 16000;
     public static final int   SAMPLES_PER_CLIP = 16000; // 1 second
-    public static final float SNORING_THRESHOLD = 0.5975f;
+
+    // Restored to the trained threshold value specified in model_config.json
+    public static final float SNORING_THRESHOLD = 0.59f;
 
     // ── Mel spectrogram config ────────────────────────────────────
-    private static final int   N_MELS     = 40;
-    private static final int   N_FFT      = 1024;
-    private static final int   HOP_LENGTH = 512;
+    private static final int   N_MELS      = 40;
+    private static final int   N_FFT       = 1024;
+    private static final int   HOP_LENGTH  = 512;
     private static final int   TIME_FRAMES = 32; // input_shape[1]
-    private static final float F_MIN      = 50f;
-    private static final float F_MAX      = 4000f;
+    private static final float F_MIN       = 50f;
+    private static final float F_MAX       = 4000f;
 
     private Interpreter interpreter;
 

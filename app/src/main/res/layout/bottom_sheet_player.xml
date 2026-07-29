@@ -1,221 +1,237 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
     android:background="@drawable/bottom_sheet_bg"
-    android:paddingStart="16dp"
-    android:paddingEnd="16dp"
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp"
     android:paddingTop="12dp"
-    android:paddingBottom="24dp">
+    android:paddingBottom="28dp">
 
-    <!-- Drag Handle -->
+    <!-- 1. Drag Handle -->
     <View
-        android:layout_width="40dp"
+        android:id="@+id/dragHandle"
+        android:layout_width="36dp"
         android:layout_height="4dp"
         android:background="@drawable/sheet_handle"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="16dp" />
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
-    <!-- Header Row: badge + title + close -->
+    <!-- 2. Header: Badge, Title, Subtitle -->
     <LinearLayout
-        android:layout_width="match_parent"
+        android:id="@+id/headerContainer"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:layout_marginBottom="4dp">
+        android:orientation="vertical"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="12dp"
+        app:layout_constraintTop_toBottomOf="@id/dragHandle"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/btnCloseSheet">
 
+        <!-- Severity Badge -->
         <LinearLayout
-            android:layout_width="0dp"
+            android:id="@+id/tvSeverityBadge"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/badge_mild"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:layout_marginBottom="8dp">
 
-            <!-- Severity Badge -->
-            <LinearLayout
-                android:id="@+id/tvSeverityBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:background="@drawable/badge_mild"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:paddingTop="3dp"
-                android:paddingBottom="3dp"
-                android:layout_marginBottom="6dp">
+            <View
+                android:id="@+id/badgeDot"
+                android:layout_width="6dp"
+                android:layout_height="6dp"
+                android:background="@drawable/dot_mild"
+                android:layout_marginEnd="6dp" />
 
-                <View
-                    android:id="@+id/badgeDot"
-                    android:layout_width="6dp"
-                    android:layout_height="6dp"
-                    android:background="@drawable/dot_mild"
-                    android:layout_marginEnd="5dp" />
-
-                <TextView
-                    android:id="@+id/tvSeverityLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Mild snoring"
-                    android:textColor="#FFCC66"
-                    android:textSize="11sp" />
-
-            </LinearLayout>
-
-            <!-- Episode time title -->
             <TextView
-                android:id="@+id/tvEpisodeTitle"
+                android:id="@+id/tvSeverityLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Episode at 00:00"
-                android:textColor="#FFFFFF"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <!-- Duration + dB subtitle -->
-            <TextView
-                android:id="@+id/tvEpisodeSub"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Duration: —  ·  — dB avg"
-                android:textColor="#66FFFFFF"
+                android:text="Mild Snoring"
+                android:textColor="#FFCC66"
                 android:textSize="11sp"
-                android:layout_marginTop="2dp" />
+                android:fontFamily="sans-serif-medium" />
 
         </LinearLayout>
 
-        <!-- Close Button -->
+        <!-- Episode Title -->
         <TextView
-            android:id="@+id/btnCloseSheet"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
-            android:text="✕"
-            android:textColor="#66FFFFFF"
-            android:textSize="14sp"
-            android:gravity="center"
-            android:background="@drawable/close_btn_bg"
-            android:layout_marginStart="8dp" />
+            android:id="@+id/tvEpisodeTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Episode at 00:00"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:fontFamily="sans-serif-bold" />
+
+        <!-- Subtitle -->
+        <TextView
+            android:id="@+id/tvEpisodeSub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Duration: —  ·  — dB avg"
+            android:textColor="#94A3B8"
+            android:textSize="12sp"
+            android:layout_marginTop="2dp" />
 
     </LinearLayout>
 
-    <!-- Waveform View -->
-    <com.example.sleepapnea2.WaveformView
-        android:id="@+id/waveformView"
-        android:layout_width="match_parent"
-        android:layout_height="60dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginBottom="4dp" />
+    <!-- 3. Close Button -->
+    <TextView
+        android:id="@+id/btnCloseSheet"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:text="✕"
+        android:textColor="#94A3B8"
+        android:textSize="14sp"
+        android:gravity="center"
+        android:background="@drawable/close_btn_bg"
+        android:clickable="true"
+        android:focusable="true"
+        app:layout_constraintTop_toTopOf="@id/headerContainer"
+        app:layout_constraintEnd_toEndOf="parent" />
 
-    <!-- SeekBar — max set in Java from MediaPlayer.getDuration() -->
-    <SeekBar
-        android:id="@+id/seekBar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:progressTint="#7796CB"
-        android:thumbTint="#7796CB"
-        android:progressBackgroundTint="#1AFFFFFF"
-        android:max="7000"
-        android:progress="0"
-        android:layout_marginTop="4dp" />
-
-    <!-- Time Labels -->
-    <LinearLayout
+    <!-- 4. Audio Player Container Card -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/playerCard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginTop="4dp"
-        android:layout_marginBottom="12dp">
+        android:layout_marginTop="20dp"
+        android:background="@drawable/info_chip_bg"
+        android:padding="16dp"
+        app:layout_constraintTop_toBottomOf="@id/headerContainer">
 
-        <!-- Current position — updated by seekUpdater in Java -->
+        <!-- Waveform View -->
+        <com.example.sleepapnea2.WaveformView
+            android:id="@+id/waveformView"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- Seekbar -->
+        <SeekBar
+            android:id="@+id/seekBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:progressTint="#6366F1"
+            android:thumbTint="#818CF8"
+            android:progressBackgroundTint="#334155"
+            android:max="7000"
+            android:progress="0"
+            android:splitTrack="false"
+            android:paddingStart="0dp"
+            android:paddingEnd="0dp"
+            android:layout_marginTop="8dp"
+            app:layout_constraintTop_toBottomOf="@id/waveformView" />
+
+        <!-- Time Labels -->
         <TextView
             android:id="@+id/tvCurrentTime"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="0:00"
-            android:textColor="#55FFFFFF"
-            android:textSize="11sp" />
+            android:textColor="#64748B"
+            android:textSize="11sp"
+            android:fontFamily="sans-serif-medium"
+            app:layout_constraintTop_toBottomOf="@id/seekBar"
+            app:layout_constraintStart_toStartOf="parent" />
 
-        <View
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
-
-        <!-- Total duration — set in Java from MediaPlayer.getDuration() -->
         <TextView
             android:id="@+id/tvTotalTime"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="0:07"
-            android:textColor="#55FFFFFF"
-            android:textSize="11sp" />
+            android:textColor="#64748B"
+            android:textSize="11sp"
+            android:fontFamily="sans-serif-medium"
+            app:layout_constraintTop_toBottomOf="@id/seekBar"
+            app:layout_constraintEnd_toEndOf="parent" />
 
-    </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <!-- Playback Controls -->
+    <!-- 5. Playback Controls -->
     <LinearLayout
+        android:id="@+id/controlsContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center"
-        android:layout_marginBottom="16dp">
+        android:layout_marginTop="20dp"
+        app:layout_constraintTop_toBottomOf="@id/playerCard">
 
-        <!-- Rewind 5s — uses built-in Android icon, no custom drawable needed -->
+        <!-- Rewind 5s -->
         <ImageButton
             android:id="@+id/btnRewind"
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:src="@android:drawable/ic_media_rew"
-            android:background="@android:color/transparent"
-
+            android:background="@drawable/close_btn_bg"
+            app:tint="#E2E8F0"
             android:contentDescription="Rewind 5 seconds"
-            android:layout_marginEnd="24dp" />
+            android:layout_marginEnd="28dp" />
 
-        <!-- Play / Pause — uses built-in Android icon -->
+        <!-- Play / Pause -->
         <ImageButton
             android:id="@+id/btnPlayPause"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
             android:src="@android:drawable/ic_media_play"
             android:background="@drawable/play_btn_bg"
-
+            app:tint="#FFFFFF"
+            android:elevation="6dp"
             android:contentDescription="Play"
-            android:layout_marginEnd="24dp" />
+            android:layout_marginEnd="28dp" />
 
-        <!-- Restart — uses built-in Android previous icon -->
+        <!-- Restart -->
         <ImageButton
             android:id="@+id/btnForward"
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:src="@android:drawable/ic_media_previous"
-            android:background="@android:color/transparent"
-
+            android:background="@drawable/close_btn_bg"
+            app:tint="#E2E8F0"
             android:contentDescription="Restart" />
 
     </LinearLayout>
 
-    <!-- Info Chips Row -->
+    <!-- 6. Info Chips Row -->
     <LinearLayout
+        android:id="@+id/infoChipsContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:weightSum="3">
+        android:weightSum="3"
+        android:layout_marginTop="20dp"
+        app:layout_constraintTop_toBottomOf="@id/controlsContainer">
 
         <!-- Peak dB -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginEnd="6dp"
+            android:layout_marginEnd="8dp"
             android:background="@drawable/info_chip_bg"
             android:orientation="vertical"
-            android:padding="10dp">
+            android:padding="12dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="PEAK"
-                android:textColor="#44FFFFFF"
-                android:textSize="9sp"
+                android:textColor="#64748B"
+                android:textSize="10sp"
+                android:fontFamily="sans-serif-medium"
                 android:letterSpacing="0.1" />
 
             <TextView
@@ -223,10 +239,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="— dB"
-                android:textColor="#FFFFFF"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:layout_marginTop="2dp" />
+                android:textColor="#F8FAFC"
+                android:textSize="15sp"
+                android:fontFamily="sans-serif-bold"
+                android:layout_marginTop="4dp" />
 
         </LinearLayout>
 
@@ -235,17 +251,18 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginEnd="6dp"
+            android:layout_marginEnd="8dp"
             android:background="@drawable/info_chip_bg"
             android:orientation="vertical"
-            android:padding="10dp">
+            android:padding="12dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="AVG"
-                android:textColor="#44FFFFFF"
-                android:textSize="9sp"
+                android:textColor="#64748B"
+                android:textSize="10sp"
+                android:fontFamily="sans-serif-medium"
                 android:letterSpacing="0.1" />
 
             <TextView
@@ -253,10 +270,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="— dB avg"
-                android:textColor="#FFFFFF"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:layout_marginTop="2dp" />
+                android:textColor="#F8FAFC"
+                android:textSize="15sp"
+                android:fontFamily="sans-serif-bold"
+                android:layout_marginTop="4dp" />
 
         </LinearLayout>
 
@@ -267,14 +284,15 @@
             android:layout_weight="1"
             android:background="@drawable/info_chip_bg"
             android:orientation="vertical"
-            android:padding="10dp">
+            android:padding="12dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="TYPE"
-                android:textColor="#44FFFFFF"
-                android:textSize="9sp"
+                android:textColor="#64748B"
+                android:textSize="10sp"
+                android:fontFamily="sans-serif-medium"
                 android:letterSpacing="0.1" />
 
             <TextView
@@ -283,12 +301,12 @@
                 android:layout_height="wrap_content"
                 android:text="—"
                 android:textColor="#FFCC66"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:layout_marginTop="2dp" />
+                android:textSize="15sp"
+                android:fontFamily="sans-serif-bold"
+                android:layout_marginTop="4dp" />
 
         </LinearLayout>
 
     </LinearLayout>
 
-</LinearLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>
