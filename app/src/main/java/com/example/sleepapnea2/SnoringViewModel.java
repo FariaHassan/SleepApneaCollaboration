@@ -6,102 +6,121 @@ import androidx.lifecycle.*;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.util.Calendar;
-import java.util.Date;
-import java.util.List;
-import java.util.Locale;
+import java.util.*;
 
 public class SnoringViewModel extends AndroidViewModel {
 
     private final SnoringRepository repository;
+    private final String today = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
 
-    // Today's date
-    private final String today = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-            .format(new Date());
-
-    // LiveData exposed to UI
     public final LiveData<List<SnoringEpisode>> todayEpisodes;
-    public final LiveData<DailySummary>         todaySummary;
-    public final LiveData<List<DailySummary>>   last7Days;
+    public final LiveData<DailySummary> todaySummary;
+    public final LiveData<List<DailySummary>> last7Days;
 
-    // Analysis state
     private final MutableLiveData<AnalysisState> analysisState = new MutableLiveData<>();
 
     public SnoringViewModel(@NonNull Application application) {
         super(application);
-        repository     = new SnoringRepository(application);
-        todayEpisodes  = repository.getEpisodesForDate(today);
-        todaySummary   = repository.getSummaryForDate(today);
-        last7Days      = repository.getLast7Days();
+        repository = new SnoringRepository(application);
+        todayEpisodes = repository.getEpisodesForDate(today);
+        todaySummary = repository.getSummaryForDate(today);
+        last7Days = repository.getLast7Days();
     }
-
-    // ── Trigger analysis ────────────────────────────────────────
 
     public void analyseRecording(String wavPath, long recordingStartMs, float sleepDurationSec) {
         analysisState.setValue(AnalysisState.LOADING);
-        repository.analyseRecording(
-                wavPath,
-                recordingStartMs,
-                today,
-                sleepDurationSec,
+        repository.analyseRecording(wavPath, recordingStartMs, today, sleepDurationSec,
                 new SnoringRepository.AnalysisCallback() {
-                    @Override public void onComplete(int count) {
-                        analysisState.postValue(AnalysisState.SUCCESS);
-                    }
-                    @Override public void onError(String message) {
-                        analysisState.postValue(AnalysisState.ERROR);
+                    @Override public void onComplete(int count) { analysisState.postValue(AnalysisState.SUCCESS); }
+                    @Override public void onError(String message) { analysisState.postValue(AnalysisState.ERROR); }
+                });
+    }
+
+    /**
+     * Builds comparison dynamically based on the 2 most recent dates found in data.
+     */
+    public List<DailySummary> getPadded7Days(List<DailySummary> dbData) {
+        List<DailySummary> paddedList = new ArrayList<>();
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
+        Calendar cal = Calendar.getInstance();
+
+        // Loop backwards from today (i=0 is today, i=6 is 6 days ago)
+        for (int i = 6; i >= 0; i--) {
+            cal.setTime(new Date());
+            cal.add(Calendar.DAY_OF_YEAR, -i);
+            String dateKey = sdf.format(cal.getTime());
+
+            // Check if we have data for this date
+            DailySummary found = null;
+            if (dbData != null) {
+                for (DailySummary s : dbData) {
+                    if (s.date.equals(dateKey)) {
+                        found = s;
+                        break;
                     }
                 }
-        );
+            }
+
+            // If found, add it; otherwise, add a "0" entry
+            if (found != null) {
+                paddedList.add(found);
+            } else {
+                DailySummary empty = new DailySummary();
+                empty.date = dateKey;
+                empty.totalEpisodes = 0;
+                paddedList.add(empty);
+            }
+        }
+        return paddedList;
+    }
+    /**
+     * Builds comparison dynamically by sorting the last 7 days
+     * and picking the 2 most recent records.
+     */
+// Inside SnoringViewModel.java
+
+    public ComparisonResult buildComparison(List<DailySummary> summaries) {
+        if (summaries == null || summaries.isEmpty()) return null;
+
+        // 1. Sort summaries by date descending (Newest first)
+        summaries.sort((a, b) -> b.date.compareTo(a.date));
+
+        ComparisonResult cmp = new ComparisonResult();
+        SimpleDateFormat dayFormat = new SimpleDateFormat("EEE", Locale.getDefault());
+
+        // 2. The first item is always the "Latest"
+        DailySummary latest = summaries.get(0);
+        cmp.todayDateStr = dayFormat.format(parseDate(latest.date));
+        cmp.todayHigh = latest.highEpisodes;
+        cmp.todayMedium = latest.mediumEpisodes;
+
+        // 3. The second item is the "Previous"
+        if (summaries.size() > 1) {
+            DailySummary previous = summaries.get(1);
+            cmp.yesterdayDateStr = dayFormat.format(parseDate(previous.date));
+            cmp.yesterdayHigh = previous.highEpisodes;
+            cmp.yesterdayMedium = previous.mediumEpisodes;
+        } else {
+            // No second day data available
+            cmp.yesterdayDateStr = "N/A";
+            cmp.yesterdayHigh = 0;
+            cmp.yesterdayMedium = 0;
+        }
+        return cmp;
     }
 
-    public LiveData<AnalysisState> getAnalysisState() { return analysisState; }
-
-    // ── Comparison helpers ───────────────────────────────────────
-
-    /**
-     * Returns a ComparisonResult comparing yesterday vs today.
-     * Checks explicitly that last7.get(1) corresponds to yesterday's date.
-     */
-    public ComparisonResult buildComparison(List<DailySummary> last7) {
-        if (last7 == null || last7.size() < 2) return null;
-
-        DailySummary todayData     = last7.get(0);
-        DailySummary yesterdayData = last7.get(1);
-
-        // Verify that yesterdayData is strictly the consecutive calendar day before todayData
-        if (!isConsecutiveYesterday(todayData.date, yesterdayData.date)) {
-            return null; // Skipped day detected; safe to abort comparison
-        }
-
-        ComparisonResult result = new ComparisonResult();
-        result.todayHigh       = todayData.highEpisodes;
-        result.todayMedium     = todayData.mediumEpisodes;
-        result.todayLow        = todayData.lowEpisodes;
-        result.yesterdayHigh   = yesterdayData.highEpisodes;
-        result.yesterdayMedium = yesterdayData.mediumEpisodes;
-        result.yesterdayLow    = yesterdayData.lowEpisodes;
-
-        if (yesterdayData.totalEpisodes > 0) {
-            float diff = todayData.totalEpisodes - yesterdayData.totalEpisodes;
-            result.changePercent = (diff / yesterdayData.totalEpisodes) * 100f;
-            result.improved = diff < 0;
-        }
-
-        return result;
+    // Inner class
+    public static class ComparisonResult {
+        public String todayDateStr;
+        public String yesterdayDateStr;
+        public int todayHigh, todayMedium;
+        public int yesterdayHigh, yesterdayMedium;
     }
-
-    /**
-     * Helper to verify date string sequence ("yyyy-MM-dd").
-     */
     private boolean isConsecutiveYesterday(String todayStr, String yesterdayStr) {
-        if (todayStr == null || yesterdayStr == null) return false;
-
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
         try {
             Date todayDate = sdf.parse(todayStr);
             Date yesterdayDate = sdf.parse(yesterdayStr);
-
             if (todayDate == null || yesterdayDate == null) return false;
 
             Calendar cal = Calendar.getInstance();
@@ -109,19 +128,20 @@ public class SnoringViewModel extends AndroidViewModel {
             cal.add(Calendar.DAY_OF_YEAR, -1);
 
             return sdf.format(cal.getTime()).equals(yesterdayStr);
-        } catch (ParseException e) {
-            return false;
-        }
+        } catch (ParseException e) { return false; }
     }
 
     // ── Inner classes ────────────────────────────────────────────
 
     public enum AnalysisState { LOADING, SUCCESS, ERROR }
 
-    public static class ComparisonResult {
-        public int   todayHigh, todayMedium, todayLow;
-        public int   yesterdayHigh, yesterdayMedium, yesterdayLow;
-        public float changePercent;
-        public boolean improved;
+
+    private Date parseDate(String dateStr) {
+        try {
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
+            return sdf.parse(dateStr);
+        } catch (Exception e) {
+            return new Date(); // Returns today's date if parsing fails
+        }
     }
 }

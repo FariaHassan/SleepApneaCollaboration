@@ -330,6 +330,7 @@
                         android:weightSum="2">
 
                         <!-- YESTERDAY -->
+                        <!-- YESTERDAY Column -->
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -338,6 +339,7 @@
                             android:paddingEnd="12dp">
 
                             <TextView
+                                android:id="@+id/tvYesterdayLabel"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="YESTERDAY"
@@ -345,25 +347,19 @@
                                 android:textSize="11sp"
                                 android:textStyle="bold"
                                 android:letterSpacing="0.08" />
-
+                            <!-- ADD THESE TWO LINES -->
                             <TextView
                                 android:id="@+id/tvYesterdayHigh"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="0 High Episodes"
-                                android:textColor="#FF6B6B"
-                                android:textSize="17sp"
-                                android:textStyle="bold"
-                                android:layout_marginTop="6dp" />
-
+                                android:textColor="#FFFFFF"
+                                android:textSize="14sp" />
                             <TextView
                                 android:id="@+id/tvYesterdayMid"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="0 Mid Episodes"
-                                android:textColor="#FFCC66"
-                                android:textSize="13sp"
-                                android:layout_marginTop="2dp" />
+                                android:textColor="#FFFFFF"
+                                android:textSize="14sp" />
 
                         </LinearLayout>
 
@@ -374,6 +370,7 @@
                             android:background="#33FFFFFF" />
 
                         <!-- TODAY -->
+                        <!-- TODAY Column -->
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -382,6 +379,7 @@
                             android:paddingStart="16dp">
 
                             <TextView
+                                android:id="@+id/tvTodayLabel"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="TODAY"
@@ -390,24 +388,19 @@
                                 android:textStyle="bold"
                                 android:letterSpacing="0.08" />
 
+                            <!-- ADD THESE TWO LINES -->
                             <TextView
                                 android:id="@+id/tvTodayHigh"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="0 High Episodes"
-                                android:textColor="#FF6B6B"
-                                android:textSize="17sp"
-                                android:textStyle="bold"
-                                android:layout_marginTop="6dp" />
-
+                                android:textColor="#FFFFFF"
+                                android:textSize="14sp" />
                             <TextView
                                 android:id="@+id/tvTodayMid"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="0 Mid Episodes"
-                                android:textColor="#FFCC66"
-                                android:textSize="13sp"
-                                android:layout_marginTop="2dp" />
+                                android:textColor="#FFFFFF"
+                                android:textSize="14sp" />
 
                         </LinearLayout>
 
