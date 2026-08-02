@@ -1,0 +1,246 @@
+{
+  "summary": {
+    "total_duration_sec": 27.0,
+    "num_episodes": 6,
+    "snoring_frequency_per_hour": 800.0,
+    "total_snoring_duration_sec": 17.0,
+    "percent_time_snoring": 62.96,
+    "avg_episode_duration_sec": 2.83,
+    "avg_intensity_db": -19.91
+  },
+  "episodes": [
+    {
+      "start_sec": 0.0,
+      "end_sec": 2.0,
+      "duration_sec": 2.0,
+      "avg_intensity_db": -15.975032806396484,
+      "peak_intensity_db": -14.265064239501953
+    },
+    {
+      "start_sec": 3.0,
+      "end_sec": 7.0,
+      "duration_sec": 4.0,
+      "avg_intensity_db": -21.64651870727539,
+      "peak_intensity_db": -14.913986206054688
+    },
+    {
+      "start_sec": 9.0,
+      "end_sec": 11.0,
+      "duration_sec": 2.0,
+      "avg_intensity_db": -18.052499771118164,
+      "peak_intensity_db": -13.899484634399414
+    },
+    {
+      "start_sec": 13.0,
+      "end_sec": 16.0,
+      "duration_sec": 3.0,
+      "avg_intensity_db": -22.16954803466797,
+      "peak_intensity_db": -18.564735412597656
+    },
+    {
+      "start_sec": 18.0,
+      "end_sec": 21.0,
+      "duration_sec": 3.0,
+      "avg_intensity_db": -20.91663360595703,
+      "peak_intensity_db": -16.414770126342773
+    },
+    {
+      "start_sec": 23.0,
+      "end_sec": 26.0,
+      "duration_sec": 3.0,
+      "avg_intensity_db": -20.677276611328125,
+      "peak_intensity_db": -14.86453628540039
+    }
+  ],
+  "timeline": [
+    {
+      "start_sec": 0.0,
+      "end_sec": 1.0,
+      "is_snoring": true,
+      "probability": 0.9927780032157898,
+      "intensity_db": -14.265064239501953
+    },
+    {
+      "start_sec": 1.0,
+      "end_sec": 2.0,
+      "is_snoring": true,
+      "probability": 0.9999418258666992,
+      "intensity_db": -17.685001373291016
+    },
+    {
+      "start_sec": 2.0,
+      "end_sec": 3.0,
+      "is_snoring": false,
+      "probability": 0.37656840682029724,
+      "intensity_db": -20.706445693969727
+    },
+    {
+      "start_sec": 3.0,
+      "end_sec": 4.0,
+      "is_snoring": true,
+      "probability": 0.6633662581443787,
+      "intensity_db": -29.1682071685791
+    },
+    {
+      "start_sec": 4.0,
+      "end_sec": 5.0,
+      "is_snoring": true,
+      "probability": 0.9735987782478333,
+      "intensity_db": -19.35663604736328
+    },
+    {
+      "start_sec": 5.0,
+      "end_sec": 6.0,
+      "is_snoring": true,
+      "probability": 0.999835729598999,
+      "intensity_db": -14.913986206054688
+    },
+    {
+      "start_sec": 6.0,
+      "end_sec": 7.0,
+      "is_snoring": true,
+      "probability": 0.5425342321395874,
+      "intensity_db": -23.147247314453125
+    },
+    {
+      "start_sec": 7.0,
+      "end_sec": 8.0,
+      "is_snoring": false,
+      "probability": 0.06551548838615417,
+      "intensity_db": -17.606122970581055
+    },
+    {
+      "start_sec": 8.0,
+      "end_sec": 9.0,
+      "is_snoring": false,
+      "probability": 0.27668043971061707,
+      "intensity_db": -25.022319793701172
+    },
+    {
+      "start_sec": 9.0,
+      "end_sec": 10.0,
+      "is_snoring": true,
+      "probability": 0.9573972821235657,
+      "intensity_db": -22.205514907836914
+    },
+    {
+      "start_sec": 10.0,
+      "end_sec": 11.0,
+      "is_snoring": true,
+      "probability": 0.9999443292617798,
+      "intensity_db": -13.899484634399414
+    },
+    {
+      "start_sec": 11.0,
+      "end_sec": 12.0,
+      "is_snoring": false,
+      "probability": 0.4084879457950592,
+      "intensity_db": -23.814924240112305
+    },
+    {
+      "start_sec": 12.0,
+      "end_sec": 13.0,
+      "is_snoring": false,
+      "probability": 0.11632325500249863,
+      "intensity_db": -18.402793884277344
+    },
+    {
+      "start_sec": 13.0,
+      "end_sec": 14.0,
+      "is_snoring": true,
+      "probability": 0.6888666152954102,
+      "intensity_db": -28.34543228149414
+    },
+    {
+      "start_sec": 14.0,
+      "end_sec": 15.0,
+      "is_snoring": true,
+      "probability": 0.9845626950263977,
+      "intensity_db": -18.564735412597656
+    },
+    {
+      "start_sec": 15.0,
+      "end_sec": 16.0,
+      "is_snoring": true,
+      "probability": 0.9935312271118164,
+      "intensity_db": -19.598474502563477
+    },
+    {
+      "start_sec": 16.0,
+      "end_sec": 17.0,
+      "is_snoring": false,
+      "probability": 0.16520097851753235,
+      "intensity_db": -21.977128982543945
+    },
+    {
+      "start_sec": 17.0,
+      "end_sec": 18.0,
+      "is_snoring": false,
+      "probability": 0.19270582497119904,
+      "intensity_db": -20.91643524169922
+    },
+    {
+      "start_sec": 18.0,
+      "end_sec": 19.0,
+      "is_snoring": true,
+      "probability": 0.78611159324646,
+      "intensity_db": -29.78826332092285
+    },
+    {
+      "start_sec": 19.0,
+      "end_sec": 20.0,
+      "is_snoring": true,
+      "probability": 0.9977909326553345,
+      "intensity_db": -16.414770126342773
+    },
+    {
+      "start_sec": 20.0,
+      "end_sec": 21.0,
+      "is_snoring": true,
+      "probability": 0.9990061521530151,
+      "intensity_db": -16.546865463256836
+    },
+    {
+      "start_sec": 21.0,
+      "end_sec": 22.0,
+      "is_snoring": false,
+      "probability": 0.10748469829559326,
+      "intensity_db": -19.866100311279297
+    },
+    {
+      "start_sec": 22.0,
+      "end_sec": 23.0,
+      "is_snoring": false,
+      "probability": 0.17276455461978912,
+      "intensity_db": -21.613664627075195
+    },
+    {
+      "start_sec": 23.0,
+      "end_sec": 24.0,
+      "is_snoring": true,
+      "probability": 0.9406338930130005,
+      "intensity_db": -22.198989868164062
+    },
+    {
+      "start_sec": 24.0,
+      "end_sec": 25.0,
+      "is_snoring": true,
+      "probability": 0.9999086856842041,
+      "intensity_db": -14.86453628540039
+    },
+    {
+      "start_sec": 25.0,
+      "end_sec": 26.0,
+      "is_snoring": true,
+      "probability": 0.7142242789268494,
+      "intensity_db": -24.968303680419922
+    },
+    {
+      "start_sec": 26.0,
+      "end_sec": 27.0,
+      "is_snoring": false,
+      "probability": 0.1062324270606041,
+      "intensity_db": -20.054222106933594
+    }
+  ]
+}
