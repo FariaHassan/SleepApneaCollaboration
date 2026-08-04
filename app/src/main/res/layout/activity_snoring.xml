@@ -365,7 +365,6 @@
                         android:orientation="horizontal"
                         android:weightSum="2">
 
-                        <!-- YESTERDAY -->
                         <!-- YESTERDAY Column -->
                         <LinearLayout
                             android:layout_width="0dp"
@@ -383,13 +382,14 @@
                                 android:textSize="11sp"
                                 android:textStyle="bold"
                                 android:letterSpacing="0.08" />
-                            <!-- ADD THESE TWO LINES -->
+
                             <TextView
                                 android:id="@+id/tvYesterdayHigh"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:textColor="#FFFFFF"
                                 android:textSize="14sp" />
+
                             <TextView
                                 android:id="@+id/tvYesterdayMid"
                                 android:layout_width="wrap_content"
@@ -405,7 +405,6 @@
                             android:layout_height="match_parent"
                             android:background="#33FFFFFF" />
 
-                        <!-- TODAY -->
                         <!-- TODAY Column -->
                         <LinearLayout
                             android:layout_width="0dp"
@@ -424,13 +423,13 @@
                                 android:textStyle="bold"
                                 android:letterSpacing="0.08" />
 
-                            <!-- ADD THESE TWO LINES -->
                             <TextView
                                 android:id="@+id/tvTodayHigh"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:textColor="#FFFFFF"
                                 android:textSize="14sp" />
+
                             <TextView
                                 android:id="@+id/tvTodayMid"
                                 android:layout_width="wrap_content"

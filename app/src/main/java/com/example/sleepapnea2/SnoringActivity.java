@@ -49,8 +49,9 @@ public class SnoringActivity extends AppCompatActivity {
         setContentView(R.layout.activity_snoring);
 
         bindViews();
-        setupViewModel();
+
         checkAndRunAnalysis();
+        setupViewModel();
     }
 
     private void bindViews() {
