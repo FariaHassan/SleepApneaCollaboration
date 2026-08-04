@@ -20,6 +20,9 @@ public class DailySummary {
     public int mediumEpisodes;
     public int lowEpisodes;
 
+    /** Snoring episodes per hour of recording. */
+    public float frequencyPerHour;
+
     /** Total snoring duration in seconds */
     public float totalSnoringDurationSec;
 

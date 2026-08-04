@@ -17,7 +17,16 @@ public class SnoringAnalysisResult {
         public float start_sec;
         public float end_sec;
         public float duration_sec;
+
+        /** Peak loudness (dBFS-style) across this episode's windows. */
         public float peak_intensity_db;
+
+        /** Average loudness (dBFS-style) across this episode's windows. */
+        public float avg_intensity_db;
+
+        /** Average model probability (0.0-1.0) across this episode's windows.
+         *  This -- not a dB value -- is what SnoringEpisode.intensityFromConfidence() expects. */
+        public float confidence;
 
         // Add this line so your Processor can store the clip path
         public String audio_file_path;

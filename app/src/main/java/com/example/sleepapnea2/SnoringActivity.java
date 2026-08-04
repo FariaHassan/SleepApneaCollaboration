@@ -31,7 +31,7 @@ public class SnoringActivity extends AppCompatActivity {
     private static final SimpleDateFormat HHMM_FORMAT = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
     private SnoringViewModel viewModel;
-    private TextView tvEpisodes, tvDuration, tvIntensity;
+    private TextView tvEpisodes, tvDuration, tvIntensity, tvFrequency;
     private TextView tvRiskLevel, tvRiskScore;
     private PieChart riskRingChart;
     private LinearLayout timelineContainer;
@@ -57,6 +57,7 @@ public class SnoringActivity extends AppCompatActivity {
         tvEpisodes = findViewById(R.id.tvEpisodes);
         tvDuration = findViewById(R.id.tvDuration);
         tvIntensity = findViewById(R.id.tvIntensity);
+        tvFrequency = findViewById(R.id.tvFrequency);
         tvRiskLevel = findViewById(R.id.tvRiskLevel);
         tvRiskScore = findViewById(R.id.tvRiskScore);
         riskRingChart = findViewById(R.id.riskRingChart);
@@ -206,7 +207,7 @@ public class SnoringActivity extends AppCompatActivity {
         SnoringPlayerSheet.newInstance(
                 HHMM_FORMAT.format(new Date(ep.startTimeMs)),
                 formatDuration((long)(displayDuration * 1000)),
-                String.format(Locale.getDefault(), "%.0f dB avg", ep.avgAmplitude > 0 ? 20 * Math.log10((double) ep.avgAmplitude) + 90 : 0),
+                String.format(Locale.getDefault(), "%.0f dB avg", ep.avgAmplitude),
                 ep.intensity,
                 ep.audioFilePath
         ).show(getSupportFragmentManager(), "player");
@@ -218,6 +219,8 @@ public class SnoringActivity extends AppCompatActivity {
 
         String dominant = (summary.highEpisodes >= summary.mediumEpisodes && summary.highEpisodes >= summary.lowEpisodes) ? "High" : (summary.mediumEpisodes >= summary.lowEpisodes) ? "Med" : "Low";
         tvIntensity.setText(dominant);
+
+        tvFrequency.setText(String.format(Locale.getDefault(), "%.1f / hr", summary.frequencyPerHour));
 
         float riskScore = Math.min(((summary.totalEpisodes / 20f * 0.6f) + ((summary.highEpisodes * 1.0f + summary.mediumEpisodes * 0.5f) / Math.max(summary.totalEpisodes, 1) * 0.4f)) * 100f, 99f);
         tvRiskScore.setText("Est. Score: " + (int) riskScore + " / 100");

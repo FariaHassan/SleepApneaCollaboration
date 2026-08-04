@@ -56,8 +56,9 @@ public class SnoringRepository {
                 List<SnoringEpisode> episodes = mapToEntities(result.episodes, sessionId, date, recordingStartMs);
                 episodeDao.insertAll(episodes);
 
-                // 3. Map Summary
-                DailySummary summary = mapSummary(result.summary, date, totalSleepDurationSec);
+                // 3. Map Summary (derived from the mapped entities, so intensity
+                //    buckets and frequency actually reflect what was inserted)
+                DailySummary summary = mapSummary(result.summary, episodes, date, totalSleepDurationSec);
                 summaryDao.insert(summary);
 
                 callback.onComplete(episodes.size());
@@ -71,15 +72,55 @@ public class SnoringRepository {
         });
     }
 
-    private DailySummary mapSummary(SnoringAnalysisResult.Summary modelSummary, String date, float sleepDuration) {
+    private DailySummary mapSummary(SnoringAnalysisResult.Summary modelSummary,
+                                     List<SnoringEpisode> episodes,
+                                     String date, float sleepDuration) {
         DailySummary s = new DailySummary();
         s.date = date;
         // Use safe handling for potential null summaries
         s.totalEpisodes = (modelSummary != null) ? modelSummary.num_episodes : 0;
         s.totalSleepDurationSec = sleepDuration;
-        s.totalSnoringDurationSec = (modelSummary != null) ? modelSummary.total_duration_sec : 0f;
-        s.avgEpisodeDurationSec = (modelSummary != null && modelSummary.num_episodes > 0)
-                ? (modelSummary.total_duration_sec / modelSummary.num_episodes) : 0f;
+        s.frequencyPerHour = (modelSummary != null) ? modelSummary.snoring_frequency_per_hour : 0f;
+
+        // total_duration_sec on the model summary is the *recording* length, not
+        // time spent snoring -- sum actual episode durations for that.
+        float totalSnoringSec = 0f;
+        float highestConf = 0f;
+        float lowestConf = 1f;
+        int high = 0, medium = 0, low = 0;
+
+        for (SnoringEpisode ep : episodes) {
+            totalSnoringSec += ep.durationSec;
+            highestConf = Math.max(highestConf, ep.confidence);
+            lowestConf = Math.min(lowestConf, ep.confidence);
+
+            if ("High".equals(ep.intensity)) high++;
+            else if ("Medium".equals(ep.intensity)) medium++;
+            else low++;
+        }
+
+        s.totalSnoringDurationSec = totalSnoringSec;
+        s.highEpisodes = high;
+        s.mediumEpisodes = medium;
+        s.lowEpisodes = low;
+        s.avgEpisodeDurationSec = !episodes.isEmpty() ? (totalSnoringSec / episodes.size()) : 0f;
+        s.highestConfidence = !episodes.isEmpty() ? highestConf : 0f;
+        s.lowestConfidence = !episodes.isEmpty() ? lowestConf : 0f;
+
+        SnoringEpisode longest = null, shortest = null;
+        for (SnoringEpisode ep : episodes) {
+            if (longest == null || ep.durationSec > longest.durationSec) longest = ep;
+            if (shortest == null || ep.durationSec < shortest.durationSec) shortest = ep;
+        }
+        if (longest != null) {
+            s.longestEpisodePath = longest.audioFilePath;
+            s.longestEpisodeSec = longest.durationSec;
+        }
+        if (shortest != null) {
+            s.shortestEpisodePath = shortest.audioFilePath;
+            s.shortestEpisodeSec = shortest.durationSec;
+        }
+
         return s;
     }
 
@@ -95,9 +136,11 @@ public class SnoringRepository {
             e.endTimeMs = startMs + (long)(ep.end_sec * 1000);
             e.durationSec = ep.duration_sec;
             e.peakAmplitude = ep.peak_intensity_db;
+            e.avgAmplitude = ep.avg_intensity_db;
+            e.confidence = ep.confidence;
 
-            // Fixed: Actually calculate intensity to avoid null database fields
-            e.intensity = SnoringEpisode.intensityFromConfidence(ep.peak_intensity_db);
+            // intensityFromConfidence() expects the 0-1 model confidence, not a dB value
+            e.intensity = SnoringEpisode.intensityFromConfidence(ep.confidence);
 
             list.add(e);
         }

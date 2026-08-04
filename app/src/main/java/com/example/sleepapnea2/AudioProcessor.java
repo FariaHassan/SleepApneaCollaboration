@@ -9,11 +9,17 @@ import java.nio.ByteOrder;
 import java.util.*;
 
 /**
- * Processes a WAV file recorded during sleep using the structured inference engine.
+ * Processes a WAV file recorded during sleep.
+ *
+ * Mirrors the notebook's analyze_snoring_audio(): slices the recording into
+ * 1-second windows, runs the single-output model on each window's spectrogram,
+ * collapses consecutive "snoring" windows into episodes, and derives the
+ * summary metrics (frequency, episode count, duration, intensity) the app needs.
  */
 public class AudioProcessor {
 
     private static final String TAG = "AudioProcessor";
+    private static final float SNORE_THRESHOLD = 0.5f; // matches notebook's threshold=0.5
 
     private final Context context;
     private final SnoringInferenceEngine engine;
@@ -30,9 +36,8 @@ public class AudioProcessor {
      * @param recordingStartMs epoch ms when recording started
      * @param sessionId        unique id for this recording session
      * @param date             "yyyy-MM-dd" date string
-     * @return list of detected SnoringEpisode objects
+     * @return structured analysis result, or null if the file/model isn't usable
      */
-
     public SnoringAnalysisResult processFile(
             String wavFilePath,
             long recordingStartMs,
@@ -40,45 +45,44 @@ public class AudioProcessor {
             String date) throws IOException {
 
         try {
+            if (!engine.isReady()) {
+                Log.e(TAG, "Model failed to load; aborting analysis.");
+                return null;
+            }
+
             // 1. Read the full WAV file
             float[] pcm = readWavAsPcmFloat(wavFilePath);
             if (pcm.length == 0) {
                 Log.e(TAG, "Loaded PCM is empty or file missing.");
-                return null; // Return null if file is empty
+                return null;
             }
 
-            // 2. Convert to byte array for the quantized TFLite engine
-            byte[] pcmBytes = floatToBytes(pcm);
+            // 2. Run the windowed analysis pipeline (replaces the old single
+            //    whole-file inference call, which the model was never built for)
+            SnoringAnalysisResult result = analyze(pcm);
 
-            // 3. Run Inference
-            SnoringAnalysisResult result = engine.processFullAudio(pcmBytes);
-
-            // Return early if no episodes detected
             if (result == null || result.episodes == null || result.episodes.isEmpty()) {
                 return result;
             }
 
-            // 4. Extract clips based on results returned by the model
+            // 3. Extract clips for each detected episode
             String clipsDir = context.getExternalFilesDir("snoring_clips") + "/" + date;
             new File(clipsDir).mkdirs();
 
             int episodeNum = 1;
             for (SnoringAnalysisResult.Episode ep : result.episodes) {
-                // Save specific clip
-                int startSample = (int)(ep.start_sec * SnoringInferenceEngine.TARGET_SR);
-                int endSample = Math.min((int)(ep.end_sec * SnoringInferenceEngine.TARGET_SR), pcm.length);
-                float[] clip = Arrays.copyOfRange(pcm, startSample, endSample);
+                int startSample = (int) (ep.start_sec * SnoringInferenceEngine.TARGET_SR);
+                int endSample = Math.min((int) (ep.end_sec * SnoringInferenceEngine.TARGET_SR), pcm.length);
+                float[] clip = Arrays.copyOfRange(pcm, startSample, Math.max(startSample, endSample));
 
                 String clipPath = clipsDir + "/episode_" + episodeNum + ".wav";
                 saveAsWav(clip, clipPath, SnoringInferenceEngine.TARGET_SR);
-
-                // Attach the generated file path to the episode object
                 ep.audio_file_path = clipPath;
                 episodeNum++;
             }
 
             Log.d(TAG, "Detected " + result.episodes.size() + " distinct snoring episodes.");
-            return result; // Correctly return the result object
+            return result;
 
         } finally {
             engine.close();
@@ -86,18 +90,94 @@ public class AudioProcessor {
     }
 
     /**
-     * Helper to convert float array to byte array for quantized model input.
+     * Slides a 1-second (non-overlapping) window across the whole recording,
+     * runs the model on each window, and collapses consecutive positive
+     * windows into episodes. Directly mirrors the notebook's
+     * analyze_snoring_audio() / sliding_windows() functions.
      */
-    private byte[] floatToBytes(float[] samples) {
-        ByteBuffer buf = ByteBuffer.allocate(samples.length * 2); // Assuming 16-bit PCM
-        buf.order(ByteOrder.LITTLE_ENDIAN);
-        for (float s : samples) {
-            buf.putShort((short)(s * 32767));
+    private SnoringAnalysisResult analyze(float[] pcm) {
+        final int windowSize = SnoringInferenceEngine.WINDOW_SAMPLES;
+        final int nWindows = 1 + Math.max(0, pcm.length - windowSize) / windowSize;
+
+        float[] probabilities = new float[nWindows];
+        float[] intensityDb = new float[nWindows];
+
+        for (int i = 0; i < nWindows; i++) {
+            float[] window = new float[windowSize];
+            int start = i * windowSize;
+            int len = Math.min(windowSize, pcm.length - start);
+            if (len > 0) System.arraycopy(pcm, start, window, 0, len);
+            // remainder of a short final window stays zero-padded, matching sliding_windows()
+
+            float[][][] spectrogram = Stft.computeSpectrogram(window);
+            probabilities[i] = engine.predict(spectrogram);
+
+            double sumSq = 0;
+            for (float s : window) sumSq += (double) s * s;
+            double rms = Math.sqrt(sumSq / window.length);
+            intensityDb[i] = (float) (20 * Math.log10(rms + 1e-10)); // matches amplitude_to_db()
         }
-        return buf.array();
+
+        boolean[] isSnoring = new boolean[nWindows];
+        for (int i = 0; i < nWindows; i++) isSnoring[i] = probabilities[i] > SNORE_THRESHOLD;
+
+        SnoringAnalysisResult result = new SnoringAnalysisResult();
+        result.episodes = new ArrayList<>();
+
+        int i = 0;
+        while (i < nWindows) {
+            if (isSnoring[i]) {
+                int epStart = i;
+                float probSum = 0f;
+                float dbSum = 0f;
+                float peakDb = Float.NEGATIVE_INFINITY;
+                int count = 0;
+
+                while (i < nWindows && isSnoring[i]) {
+                    probSum += probabilities[i];
+                    dbSum += intensityDb[i];
+                    peakDb = Math.max(peakDb, intensityDb[i]);
+                    count++;
+                    i++;
+                }
+                int epEnd = i; // exclusive
+
+                SnoringAnalysisResult.Episode ep = new SnoringAnalysisResult.Episode();
+                ep.start_sec = epStart;      // each window == 1 second
+                ep.end_sec = epEnd;
+                ep.duration_sec = epEnd - epStart;
+                ep.confidence = probSum / count;
+                ep.avg_intensity_db = dbSum / count;
+                ep.peak_intensity_db = peakDb;
+                result.episodes.add(ep);
+            } else {
+                i++;
+            }
+        }
+
+        float totalDurationSec = nWindows; // 1 window == 1 second
+        float totalSnoringSec = 0f;
+        for (SnoringAnalysisResult.Episode ep : result.episodes) totalSnoringSec += ep.duration_sec;
+        float totalDurationHr = totalDurationSec / 3600f;
+
+        float avgIntensity = 0f;
+        if (!result.episodes.isEmpty()) {
+            float sum = 0f;
+            for (SnoringAnalysisResult.Episode ep : result.episodes) sum += ep.avg_intensity_db;
+            avgIntensity = sum / result.episodes.size();
+        }
+
+        result.summary = new SnoringAnalysisResult.Summary();
+        result.summary.total_duration_sec = totalDurationSec;
+        result.summary.num_episodes = result.episodes.size();
+        result.summary.snoring_frequency_per_hour =
+                totalDurationHr > 0 ? result.episodes.size() / totalDurationHr : 0f;
+        result.summary.avg_intensity_db = avgIntensity;
+
+        return result;
     }
 
-    // ── WAV I/O (Maintained for utility) ─────────────────────────
+    // ── WAV I/O (unchanged) ─────────────────────────
 
     public float[] readWavAsPcmFloat(String path) throws IOException {
         File file = new File(path);

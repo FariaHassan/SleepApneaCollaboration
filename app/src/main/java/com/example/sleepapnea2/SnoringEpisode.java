@@ -36,10 +36,10 @@ public class SnoringEpisode {
      */
     public String intensity;
 
-    /** Peak amplitude (0–1 normalized) during this episode */
+    /** Peak loudness (dBFS-style, from AudioProcessor's amplitude_to_db) during this episode */
     public float peakAmplitude;
 
-    /** Average amplitude during this episode */
+    /** Average loudness (dBFS-style) during this episode */
     public float avgAmplitude;
 
     /** Absolute path to the saved audio clip for this episode */
