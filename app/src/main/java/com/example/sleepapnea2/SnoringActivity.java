@@ -38,7 +38,6 @@ public class SnoringActivity extends AppCompatActivity {
     private BarChart barChart;
     private TextView tvYesterdayHigh, tvYesterdayMid, tvTodayHigh, tvTodayMid;
 
-    // NEW: Labels for dynamic date comparison
     private TextView tvYesterdayLabel, tvTodayLabel;
 
     private List<SnoringEpisode> currentEpisodes = new ArrayList<>();
@@ -50,8 +49,11 @@ public class SnoringActivity extends AppCompatActivity {
 
         bindViews();
 
-        checkAndRunAnalysis();
+        // FIX: Initialize the ViewModel FIRST so it is never null during analysis
         setupViewModel();
+
+        // THEN safely check and run analysis
+        checkAndRunAnalysis();
     }
 
     private void bindViews() {
@@ -68,7 +70,6 @@ public class SnoringActivity extends AppCompatActivity {
         tvYesterdayLabel = findViewById(R.id.tvYesterdayLabel);
         tvTodayLabel = findViewById(R.id.tvTodayLabel);
 
-        // ADD THESE INITIALIZATIONS
         tvYesterdayHigh = findViewById(R.id.tvYesterdayHigh);
         tvYesterdayMid = findViewById(R.id.tvYesterdayMid);
         tvTodayHigh = findViewById(R.id.tvTodayHigh);
@@ -88,13 +89,9 @@ public class SnoringActivity extends AppCompatActivity {
         });
 
         viewModel.last7Days.observe(this, summaries -> {
-            // Process the data to ensure 7 days
             List<DailySummary> full7Days = viewModel.getPadded7Days(summaries);
-
-            // Pass the full 7 days to the chart
             populateBarChart(full7Days);
 
-            // For comparison, you still just need the raw data (which contains today/yesterday)
             if (summaries != null && !summaries.isEmpty()) {
                 SnoringViewModel.ComparisonResult cmp = viewModel.buildComparison(summaries);
                 populateComparison(cmp);
@@ -243,16 +240,12 @@ public class SnoringActivity extends AppCompatActivity {
     }
 
     private void populateBarChart(List<DailySummary> trackedDays) {
-
-
         if (trackedDays == null || trackedDays.isEmpty()) return;
 
         ArrayList<BarEntry> entries = new ArrayList<>();
         ArrayList<String> dayLabels = new ArrayList<>();
 
-        // Date formatter for parsing your backend string
         SimpleDateFormat inputFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
-        // Formatter to get the short day name (e.g., "Sat")
         SimpleDateFormat outputFormat = new SimpleDateFormat("EEE", Locale.getDefault());
 
         for (int i = 0; i < trackedDays.size(); i++) {
@@ -260,89 +253,72 @@ public class SnoringActivity extends AppCompatActivity {
             entries.add(new BarEntry(i, s.totalEpisodes));
 
             try {
-                Date date = inputFormat.parse(s.date); // Use .date as per your model
+                Date date = inputFormat.parse(s.date);
                 if (date != null) {
-                    dayLabels.add(outputFormat.format(date)); // Adds "Sat", "Sun", etc.
+                    dayLabels.add(outputFormat.format(date));
                 }
             } catch (Exception e) {
-                dayLabels.add("?"); // Fallback
+                dayLabels.add("?");
             }
         }
-// --- CALCULATE DATA MAX ---
+
         float maxEpisodes = 0;
         for (DailySummary s : trackedDays) {
             if (s.totalEpisodes > maxEpisodes) maxEpisodes = s.totalEpisodes;
         }
 
-        // --- Y-AXIS CONFIGURATION ---
         barChart.getAxisLeft().setAxisMinimum(0f);
         barChart.getAxisLeft().setTextColor(Color.WHITE);
         barChart.getAxisRight().setTextColor(Color.WHITE);
         barChart.getAxisRight().setEnabled(false);
 
-        // If max is under 20, force the ceiling to 20 so it always shows 0, 5, 10, 15, 20.
-        // If it's over 20, just use the max value + a buffer.
         if (maxEpisodes <= 20) {
             barChart.getAxisLeft().setAxisMaximum(20f);
-            barChart.getAxisLeft().setLabelCount(5, true); // Force 5 labels: 0, 5, 10, 15, 20
+            barChart.getAxisLeft().setLabelCount(5, true);
         } else {
-            // Dynamic scaling if over 20
-            barChart.getAxisLeft().resetAxisMaximum(); // Let it auto-scale
-            barChart.getAxisLeft().setLabelCount(6, false); // Allow auto-calculation
+            barChart.getAxisLeft().resetAxisMaximum();
+            barChart.getAxisLeft().setLabelCount(6, false);
         }
 
-        barChart.getAxisLeft().setGranularity(1f); // Ensures integers only
-        // Configure Data
+        barChart.getAxisLeft().setGranularity(1f);
+
         BarDataSet dataSet = new BarDataSet(entries, "Episodes");
         dataSet.setColor(Color.parseColor("#7796CB"));
-        dataSet.setDrawValues(false); // Clean look
+        dataSet.setDrawValues(false);
 
         BarData data = new BarData(dataSet);
         barChart.setData(data);
 
-        // --- CHART STYLING ---
         XAxis xAxis = barChart.getXAxis();
         xAxis.setValueFormatter(new IndexAxisValueFormatter(dayLabels));
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
-        xAxis.setTextColor(Color.WHITE); // SETTING TEXT COLOR TO WHITE
+        xAxis.setTextColor(Color.WHITE);
         xAxis.setDrawGridLines(false);
         xAxis.setGranularity(1f);
 
-
-        // Also set Y-Axis labels to white
         barChart.getAxisLeft().setTextColor(Color.WHITE);
         barChart.getAxisRight().setTextColor(Color.WHITE);
         barChart.getAxisLeft().setAxisMinimum(0f);
         barChart.getAxisLeft().setGranularity(1f);
-        barChart.getAxisLeft().setTextColor(Color.WHITE);
         barChart.getAxisRight().setEnabled(false);
 
-        // Remove the description label
         barChart.getDescription().setEnabled(false);
-
-        // Hide Legend if you don't want it (the "Episodes" text at the bottom)
         barChart.getLegend().setEnabled(false);
 
-        barChart.invalidate(); // Refresh
+        barChart.invalidate();
     }
-
-    // Inside SnoringActivity.java
-// Inside SnoringActivity.java
 
     private void populateComparison(SnoringViewModel.ComparisonResult cmp) {
         if (cmp == null) return;
 
-        // 1. Update Labels dynamically
         tvTodayLabel.setText(cmp.todayDateStr != null ? cmp.todayDateStr.toUpperCase() : "LATEST");
 
-        // If we have no previous data ("N/A"), change label to reflect that
         if ("N/A".equals(cmp.yesterdayDateStr)) {
             tvYesterdayLabel.setText("PREVIOUS");
         } else {
             tvYesterdayLabel.setText(cmp.yesterdayDateStr.toUpperCase());
         }
 
-        // 2. Update Numbers
         tvTodayHigh.setText(cmp.todayHigh + " High Episodes");
         tvTodayMid.setText(cmp.todayMedium + " Mid Episodes");
 
