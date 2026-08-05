@@ -71,25 +71,18 @@ public class SleepDurationActivity extends AppCompatActivity {
         restoreTrackingState();
         applyIncomingDuration();
 
-        if (launchedForResult) {
-            btnConfirmSleep.setText("Use This Duration");
-        }
-
-        // Request audio recording permission if not already granted
+        java.util.List<String> needed = new java.util.ArrayList<>();
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.RECORD_AUDIO}, 100);
+            needed.add(Manifest.permission.RECORD_AUDIO);
         }
-
-        // Android 13+ requires an explicit runtime grant to show the foreground
-        // recording notification; without it RecordingService still runs, it just
-        // won't have a visible ongoing notification.
         if (android.os.Build.VERSION.SDK_INT >= 33
                 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
+            needed.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        if (!needed.isEmpty()) {
+            ActivityCompat.requestPermissions(this, needed.toArray(new String[0]), 100);
         }
 
         // --- 1. One-Tap Live Tracking & Audio Recording Logic ---
@@ -339,8 +332,13 @@ public class SleepDurationActivity extends AppCompatActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 100 && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            Toast.makeText(this, "Microphone permission granted. Tap Start Sleeping again.", Toast.LENGTH_SHORT).show();
+        if (requestCode == 100) {
+            for (int i = 0; i < permissions.length; i++) {
+                if (Manifest.permission.RECORD_AUDIO.equals(permissions[i])
+                        && grantResults[i] == PackageManager.PERMISSION_GRANTED) {
+                    Toast.makeText(this, "Microphone permission granted. Tap Start Sleeping again.", Toast.LENGTH_SHORT).show();
+                }
+            }
         }
     }
 }
