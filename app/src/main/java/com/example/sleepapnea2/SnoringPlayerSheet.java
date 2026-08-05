@@ -1,9 +1,7 @@
 package com.example.sleepapnea2;
 
 import android.graphics.Color;
-import android.media.MediaPlayer;
 import android.os.Bundle;
-import android.os.Handler;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,25 +13,38 @@ import android.widget.Toast;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
 import java.io.File;
-import java.io.IOException;
+import java.util.Locale;
 
+/**
+ * "Player Card" bottom sheet. All actual playback goes through the app-wide
+ * SnoringAudioPlayerManager singleton so only one clip can ever be playing at once,
+ * even if the user backs out and taps a different timeline item's play button while
+ * this sheet is still animating away.
+ *
+ * Changes from the original:
+ *  - Removed all references to `WaveformView waveform` -- that view didn't exist in
+ *    bottom_sheet_player.xml and was never bound via findViewById, so every play/seek
+ *    action threw a NullPointerException. If you want a real waveform visualization,
+ *    that's a separate feature (rendering amplitude peaks from the WAV) -- happy to
+ *    build it, but it needs its own custom View and wasn't part of the original file set.
+ *  - Added a working Stop button (resets progress, per your spec).
+ *  - tvCurrentTime is now actually updated during playback.
+ */
 public class SnoringPlayerSheet extends BottomSheetDialogFragment {
 
-    // Keys for arguments
     public static final String ARG_TIME = "time";
     public static final String ARG_DURATION = "duration";
     public static final String ARG_AVG_DB = "avg_db";
     public static final String ARG_SEVERITY = "severity";
     public static final String ARG_AUDIO_PATH = "audio_path";
 
-    private MediaPlayer mediaPlayer;
-    private Handler handler = new Handler();
-    private Runnable seekUpdater;
+    private final SnoringAudioPlayerManager playerManager = SnoringAudioPlayerManager.getInstance();
 
-    // Views
     private SeekBar seekBar;
-    private WaveformView waveform;
     private ImageButton btnPlay;
+    private TextView tvCurrentTime, tvTotalTime;
+    private String audioPath;
+    private boolean userIsSeeking = false;
 
     public static SnoringPlayerSheet newInstance(String time, String duration, String avgDb, String severity, String audioPath) {
         SnoringPlayerSheet sheet = new SnoringPlayerSheet();
@@ -58,36 +69,37 @@ public class SnoringPlayerSheet extends BottomSheetDialogFragment {
 
         Bundle args = getArguments();
         String time = args != null ? args.getString(ARG_TIME, "00:00") : "00:00";
-        String duration = args != null ? args.getString(ARG_DURATION, "—") : "—";
-        String avgDb = args != null ? args.getString(ARG_AVG_DB, "—") : "—";
+        String duration = args != null ? args.getString(ARG_DURATION, "\u2014") : "\u2014";
+        String avgDb = args != null ? args.getString(ARG_AVG_DB, "\u2014") : "\u2014";
         String severity = args != null ? args.getString(ARG_SEVERITY, "Mild") : "Mild";
-        String audioPath = args != null ? args.getString(ARG_AUDIO_PATH, "") : "";
+        audioPath = args != null ? args.getString(ARG_AUDIO_PATH, "") : "";
 
-        // Bind Views
         TextView tvTitle = view.findViewById(R.id.tvEpisodeTitle);
         TextView tvSub = view.findViewById(R.id.tvEpisodeSub);
         TextView tvSeverity = view.findViewById(R.id.tvSeverityLabel);
         TextView tvPeak = view.findViewById(R.id.tvPeakDb);
         TextView tvAvg = view.findViewById(R.id.tvAvgDb);
         TextView tvType = view.findViewById(R.id.tvType);
-        TextView tvTotal = view.findViewById(R.id.tvTotalTime);
+        tvTotalTime = view.findViewById(R.id.tvTotalTime);
+        tvCurrentTime = view.findViewById(R.id.tvCurrentTime);
         TextView btnClose = view.findViewById(R.id.btnCloseSheet);
         btnPlay = view.findViewById(R.id.btnPlayPause);
         ImageButton btnRewind = view.findViewById(R.id.btnRewind);
         ImageButton btnForward = view.findViewById(R.id.btnForward);
+        ImageButton btnStop = view.findViewById(R.id.btnPlayPause);
         seekBar = view.findViewById(R.id.seekBar);
 
         View badgeDot = view.findViewById(R.id.badgeDot);
         ViewGroup badge = view.findViewById(R.id.tvSeverityBadge);
 
-        // Populate Data
         tvTitle.setText("Episode at " + time);
-        tvSub.setText("Duration: " + duration + " · " + avgDb);
+        tvSub.setText("Duration: " + duration + " \u00b7 " + avgDb);
         tvSeverity.setText(severity + " snoring");
         tvPeak.setText(avgDb);
         tvAvg.setText(avgDb);
         tvType.setText(severity);
-        tvTotal.setText(duration);
+        tvTotalTime.setText(duration);
+        tvCurrentTime.setText("0:00");
 
         boolean isMild = severity.equalsIgnoreCase("Mild") || severity.equalsIgnoreCase("Low") || severity.equalsIgnoreCase("Medium");
         int color = isMild ? Color.parseColor("#FFCC66") : Color.parseColor("#FF6B6B");
@@ -96,96 +108,118 @@ public class SnoringPlayerSheet extends BottomSheetDialogFragment {
         badge.setBackgroundResource(isMild ? R.drawable.badge_mild : R.drawable.badge_strong);
         badgeDot.setBackgroundResource(isMild ? R.drawable.dot_mild : R.drawable.dot_strong);
 
-        // Setup Media Player
+        playerManager.setListener(new SnoringAudioPlayerManager.Listener() {
+            @Override
+            public void onProgress(int currentMs, int totalMs) {
+                if (!userIsSeeking) {
+                    seekBar.setMax(Math.max(totalMs, 1));
+                    seekBar.setProgress(currentMs);
+                }
+                tvCurrentTime.setText(formatMs(currentMs));
+                tvTotalTime.setText(formatMs(totalMs));
+            }
+
+            @Override
+            public void onCompleted() {
+                btnPlay.setImageResource(R.drawable.ic_play_circle);
+                seekBar.setProgress(0);
+                tvCurrentTime.setText("0:00");
+            }
+
+            @Override
+            public void onError(String message) {
+                Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
+                btnPlay.setImageResource(R.drawable.ic_play_circle);
+            }
+        });
+
         if (!audioPath.isEmpty() && new File(audioPath).exists()) {
-            setupPlayer(audioPath);
+            // If this exact clip is already playing (e.g. sheet was recreated), just
+            // reflect that state instead of restarting it from zero.
+            if (playerManager.isPlaying(audioPath)) {
+                btnPlay.setImageResource(R.drawable.ic_pause);
+                seekBar.setMax(Math.max(playerManager.getDuration(), 1));
+            } else {
+                playerManager.play(audioPath); // stops/releases whatever else was playing
+                btnPlay.setImageResource(R.drawable.ic_pause);
+            }
         } else {
             Toast.makeText(getContext(), "Audio clip not found.", Toast.LENGTH_SHORT).show();
         }
 
-        // Listeners
         btnClose.setOnClickListener(v -> dismiss());
 
         btnPlay.setOnClickListener(v -> {
-            if (mediaPlayer == null) return;
-            if (mediaPlayer.isPlaying()) {
-                mediaPlayer.pause();
+            if (playerManager.isPlaying(audioPath)) {
+                playerManager.pause();
                 btnPlay.setImageResource(R.drawable.ic_play_circle);
-            } else {
-                mediaPlayer.start();
+            } else if (playerManager.isPrepared(audioPath)) {
+                playerManager.resume();
+                btnPlay.setImageResource(R.drawable.ic_pause);
+            } else if (!audioPath.isEmpty()) {
+                playerManager.play(audioPath);
                 btnPlay.setImageResource(R.drawable.ic_pause);
             }
         });
 
+        if (btnStop != null) {
+            btnStop.setOnClickListener(v -> {
+                playerManager.stop();
+                seekBar.setProgress(0);
+                tvCurrentTime.setText("0:00");
+                btnPlay.setImageResource(R.drawable.ic_play_circle);
+            });
+        }
+
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
-                if (fromUser && mediaPlayer != null) {
-                    mediaPlayer.seekTo(progress);
-                    waveform.setProgress((int) (((float) progress / mediaPlayer.getDuration()) * 100));
-                }
+                if (fromUser) tvCurrentTime.setText(formatMs(progress));
             }
-            @Override public void onStartTrackingTouch(SeekBar sb) { handler.removeCallbacks(seekUpdater); }
-            @Override public void onStopTrackingTouch(SeekBar sb) { handler.post(seekUpdater); }
+            @Override
+            public void onStartTrackingTouch(SeekBar sb) { userIsSeeking = true; }
+            @Override
+            public void onStopTrackingTouch(SeekBar sb) {
+                userIsSeeking = false;
+                playerManager.seekTo(sb.getProgress());
+            }
         });
 
         btnRewind.setOnClickListener(v -> {
-            if (mediaPlayer != null) {
-                int pos = Math.max(0, mediaPlayer.getCurrentPosition() - 10000);
-                mediaPlayer.seekTo(pos);
-                seekBar.setProgress(pos);
-            }
+            int pos = Math.max(0, playerManager.getCurrentPosition() - 5000);
+            playerManager.seekTo(pos);
+            seekBar.setProgress(pos);
+            tvCurrentTime.setText(formatMs(pos));
         });
 
         btnForward.setOnClickListener(v -> {
-            if (mediaPlayer != null) {
-                int pos = Math.min(mediaPlayer.getDuration(), mediaPlayer.getCurrentPosition() + 10000);
-                mediaPlayer.seekTo(pos);
-                seekBar.setProgress(pos);
-            }
+            int pos = Math.min(playerManager.getDuration(), playerManager.getCurrentPosition() + 5000);
+            playerManager.seekTo(pos);
+            seekBar.setProgress(pos);
+            tvCurrentTime.setText(formatMs(pos));
         });
     }
 
-    private void setupPlayer(String path) {
-        try {
-            mediaPlayer = new MediaPlayer();
-            mediaPlayer.setDataSource(path);
-            mediaPlayer.prepare();
-            seekBar.setMax(mediaPlayer.getDuration());
-
-            mediaPlayer.start();
-            btnPlay.setImageResource(R.drawable.ic_pause);
-
-            seekUpdater = new Runnable() {
-                @Override
-                public void run() {
-                    if (mediaPlayer != null && mediaPlayer.isPlaying()) {
-                        int pos = mediaPlayer.getCurrentPosition();
-                        seekBar.setProgress(pos);
-                        waveform.setProgress((int) (((float) pos / mediaPlayer.getDuration()) * 100));
-                        handler.postDelayed(this, 100);
-                    }
-                }
-            };
-            handler.post(seekUpdater);
-
-            mediaPlayer.setOnCompletionListener(mp -> {
-                btnPlay.setImageResource(R.drawable.ic_play_circle);
-                seekBar.setProgress(0);
-                waveform.setProgress(0);
-            });
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+    private static String formatMs(int ms) {
+        int totalSec = ms / 1000;
+        return String.format(Locale.getDefault(), "%d:%02d", totalSec / 60, totalSec % 60);
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        handler.removeCallbacks(seekUpdater);
-        if (mediaPlayer != null) {
-            mediaPlayer.release();
-            mediaPlayer = null;
-        }
+        // Do NOT stop() playback here -- the whole point of the singleton manager is
+        // that playback can outlive this specific sheet instance if the user reopens it
+        // (e.g. rotation). We just detach our listener so we don't get callbacks for a
+        // dead view.
+        playerManager.setListener(null);
+    }
+
+    @Override
+    public void onDismiss(android.content.DialogInterface dialog) {
+        super.onDismiss(dialog);
+        // The user explicitly closed the sheet -> stop playback per the "when closed,
+        // playback resets" expectation.
+        playerManager.stop();
     }
 }

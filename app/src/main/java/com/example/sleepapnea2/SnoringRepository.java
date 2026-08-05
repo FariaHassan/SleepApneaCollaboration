@@ -1,6 +1,5 @@
 package com.example.sleepapnea2;
-import com.example.sleepapnea2.SnoringAnalysisResult; // Ensure this is present
-import com.example.sleepapnea2.AudioProcessor;
+
 import android.content.Context;
 import android.util.Log;
 import androidx.lifecycle.LiveData;
@@ -12,22 +11,25 @@ import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-// ... other imports
-
 public class SnoringRepository {
 
     private static final String TAG = "SnoringRepository";
 
+    private final Context           appContext;
+    private final AppDatabaseSnoring db;
     private final SnoringEpisodeDao episodeDao;
     private final DailySummaryDao   summaryDao;
-    private final AudioProcessor    audioProcessor;
     private final ExecutorService   executor = Executors.newSingleThreadExecutor();
 
     public SnoringRepository(Context context) {
-        AppDatabaseSnoring db = AppDatabaseSnoring.getInstance(context);
-        episodeDao     = db.episodeDao();
-        summaryDao     = db.summaryDao();
-        audioProcessor = new AudioProcessor(context);
+        appContext = context.getApplicationContext();
+        db         = AppDatabaseSnoring.getInstance(appContext);
+        episodeDao = db.episodeDao();
+        summaryDao = db.summaryDao();
+        // NOTE: AudioProcessor is now created fresh per analysis run (below), not held
+        // as a field -- it owns a TFLite interpreter that it closes when done, and
+        // reusing a closed interpreter across sessions was the root cause of the
+        // "Interpreter not loaded" crash on a second night's analysis.
     }
 
     public void analyseRecording(
@@ -39,8 +41,8 @@ public class SnoringRepository {
 
         executor.execute(() -> {
             File wavFile = new File(wavPath);
+            AudioProcessor audioProcessor = new AudioProcessor(appContext);
             try {
-                episodeDao.deleteForDate(date);
                 String sessionId = UUID.randomUUID().toString();
 
                 // 1. Process and check for null
@@ -52,14 +54,23 @@ public class SnoringRepository {
                     return;
                 }
 
-                // 2. Map and Insert
+                // 2. Map to entities
                 List<SnoringEpisode> episodes = mapToEntities(result.episodes, sessionId, date, recordingStartMs);
-                episodeDao.insertAll(episodes);
 
-                // 3. Map Summary (derived from the mapped entities, so intensity
-                //    buckets and frequency actually reflect what was inserted)
+                // 3. Map summary (derived from the mapped entities, so intensity
+                //    buckets/frequency/risk actually reflect what will be inserted)
                 DailySummary summary = mapSummary(result.summary, episodes, date, totalSleepDurationSec);
-                summaryDao.insert(summary);
+
+                // 4. Replace this date's data atomically. Previously delete-for-date ran
+                //    BEFORE processing, so a failure mid-analysis silently wiped that
+                //    date's existing rows with nothing to replace them. Now delete+insert
+                //    happen together, only once we know the new data is ready, and only
+                //    the DB write can fail here (not model inference or file I/O).
+                db.runInTransaction(() -> {
+                    episodeDao.deleteForDate(date);
+                    episodeDao.insertAll(episodes);
+                    summaryDao.insert(summary);
+                });
 
                 callback.onComplete(episodes.size());
 
@@ -77,22 +88,21 @@ public class SnoringRepository {
                                      String date, float sleepDuration) {
         DailySummary s = new DailySummary();
         s.date = date;
-        // Use safe handling for potential null summaries
         s.totalEpisodes = (modelSummary != null) ? modelSummary.num_episodes : 0;
         s.totalSleepDurationSec = sleepDuration;
         s.frequencyPerHour = (modelSummary != null) ? modelSummary.snoring_frequency_per_hour : 0f;
 
-        // total_duration_sec on the model summary is the *recording* length, not
-        // time spent snoring -- sum actual episode durations for that.
         float totalSnoringSec = 0f;
         float highestConf = 0f;
         float lowestConf = 1f;
+        float confSum = 0f;
         int high = 0, medium = 0, low = 0;
 
         for (SnoringEpisode ep : episodes) {
             totalSnoringSec += ep.durationSec;
             highestConf = Math.max(highestConf, ep.confidence);
             lowestConf = Math.min(lowestConf, ep.confidence);
+            confSum += ep.confidence;
 
             if ("High".equals(ep.intensity)) high++;
             else if ("Medium".equals(ep.intensity)) medium++;
@@ -121,7 +131,49 @@ public class SnoringRepository {
             s.shortestEpisodeSec = shortest.durationSec;
         }
 
+        float avgConfidence = !episodes.isEmpty() ? (confSum / episodes.size()) : 0f;
+        s.riskScore = computeRiskScore(s.totalEpisodes, avgConfidence, s.frequencyPerHour,
+                totalSnoringSec, sleepDuration);
+
         return s;
+    }
+
+    /**
+     * Overall snoring risk, 0-100. Not a medical score -- a weighted blend of the four
+     * factors your requirements called out, each normalized to 0-1 against a rough
+     * "this is clearly bad" ceiling, then combined:
+     *
+     *   - episodesFactor : how many discrete episodes happened (30+/night -> maxed out)
+     *   - intensityFactor: average model confidence across those episodes
+     *   - frequencyFactor: episodes per hour (15+/hr -> maxed out)
+     *   - durationFactor : fraction of total sleep time actually spent snoring
+     *
+     * Weights (episodes 30%, intensity 30%, frequency 25%, duration 15%) are a
+     * reasonable starting point, not a clinical formula -- tune the ceilings/weights
+     * once you have real session data to calibrate against.
+     */
+    static int computeRiskScore(int totalEpisodes, float avgConfidence, float frequencyPerHour,
+                                 float totalSnoringSec, float totalSleepDurationSec) {
+        float episodesFactor = clamp01(totalEpisodes / 30f);
+        float intensityFactor = clamp01(avgConfidence);
+        float frequencyFactor = clamp01(frequencyPerHour / 15f);
+        float durationFactor = totalSleepDurationSec > 0f
+                ? clamp01(totalSnoringSec / totalSleepDurationSec)
+                : 0f;
+
+        float score = (episodesFactor * 0.30f)
+                     + (intensityFactor * 0.30f)
+                     + (frequencyFactor * 0.25f)
+                     + (durationFactor * 0.15f);
+
+        int pct = Math.round(score * 100f);
+        return Math.max(0, Math.min(100, pct));
+    }
+
+    private static float clamp01(float v) {
+        if (v < 0f) return 0f;
+        if (v > 1f) return 1f;
+        return v;
     }
 
     private List<SnoringEpisode> mapToEntities(List<SnoringAnalysisResult.Episode> modelEpisodes, String sessionId, String date, long startMs) {
@@ -138,22 +190,25 @@ public class SnoringRepository {
             e.peakAmplitude = ep.peak_intensity_db;
             e.avgAmplitude = ep.avg_intensity_db;
             e.confidence = ep.confidence;
+            e.audioFilePath = ep.audio_file_path;
 
-            // intensityFromConfidence() expects the 0-1 model confidence, not a dB value
             e.intensity = SnoringEpisode.intensityFromConfidence(ep.confidence);
+            e.intensityPercent = SnoringEpisode.percentFromConfidence(ep.confidence);
 
             list.add(e);
         }
         return list;
     }
 
-    // ... rest of the file (LiveData methods) ...
-
-
-    // ── LiveData queries (Unchanged) ──────────────────────────
+    // ── LiveData queries ──────────────────────────
 
     public LiveData<List<SnoringEpisode>> getEpisodesForDate(String date) {
         return episodeDao.getEpisodesForDate(date);
+    }
+
+    /** Top 3 episodes by intensity for the timeline card. */
+    public LiveData<List<SnoringEpisode>> getTopEpisodesForDate(String date) {
+        return episodeDao.getTopEpisodesForDate(date);
     }
 
     public LiveData<DailySummary> getSummaryForDate(String date) {

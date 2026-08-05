@@ -45,7 +45,10 @@ public class SleepDurationActivity extends AppCompatActivity {
     private boolean launchedForResult = false;
 
     private SharedPreferences sharedPreferences;
-    private SleepRecorder recorder = new SleepRecorder();
+    // Recording now lives in RecordingService (a foreground service), not a raw
+    // SleepRecorder field here. A field tied to this Activity gets killed by Android
+    // once the screen locks or the app is backgrounded -- which is exactly what
+    // happens the moment someone actually falls asleep. See RecordingService.java.
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -79,6 +82,16 @@ public class SleepDurationActivity extends AppCompatActivity {
                     new String[]{Manifest.permission.RECORD_AUDIO}, 100);
         }
 
+        // Android 13+ requires an explicit runtime grant to show the foreground
+        // recording notification; without it RecordingService still runs, it just
+        // won't have a visible ongoing notification.
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
+        }
+
         // --- 1. One-Tap Live Tracking & Audio Recording Logic ---
         btnLiveTrack.setOnClickListener(v -> {
             if (!isTracking) {
@@ -88,11 +101,13 @@ public class SleepDurationActivity extends AppCompatActivity {
                 String liveBedtimeText = "Bedtime: " + formatTimeWithAMPM(cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE)) + " (Tracking...)";
                 tvLiveStatus.setText(liveBedtimeText);
 
-                // Saves WAV to app's private cache
-                String wavPath = getCacheDir() + "/sleep_" + startTime + ".wav";
+                // Saves WAV to app-private external storage (NOT cache dir -- cache can be
+                // purged by Android under storage pressure mid-session, which would lose
+                // the whole night's recording).
+                String wavPath = getExternalFilesDir("sleep_recordings") + "/sleep_" + startTime + ".wav";
                 if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
                         == PackageManager.PERMISSION_GRANTED) {
-                    recorder.startRecording(wavPath);
+                    RecordingService.start(this, wavPath);
                 } else {
                     ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, 100);
                     return;
@@ -142,18 +157,13 @@ public class SleepDurationActivity extends AppCompatActivity {
                         .putString("SAVED_LIVE_STATUS_STR", liveStatusFinal)
                         .apply();
 
-                // Stop audio recording and save WAV metadata
-                if (recorder.isRecording()) {
-                    SleepRecorder.StopResult result = recorder.stopRecording();
-                    sharedPreferences.edit()
-                            .putString("last_wav_path", result.wavPath)
-                            .putLong("recording_start_ms", result.recordingStartMs)
-                            .putFloat("sleep_duration_sec", result.durationSec)
-                            .putBoolean("recording_ready", true)
-                            .apply();
-
-                    Toast.makeText(this, "✅ Sleep recorded! Check Snoring section for results.", Toast.LENGTH_LONG).show();
-                }
+                // Stop the foreground recording service. It writes last_wav_path /
+                // recording_start_ms / sleep_duration_sec / recording_ready=true to
+                // SharedPreferences itself once the recorder has actually finished
+                // flushing the WAV file (see RecordingService#onStartCommand ACTION_STOP) --
+                // SnoringActivity.checkAndRunAnalysis() picks those up when it next opens.
+                RecordingService.stop(this);
+                Toast.makeText(this, "✅ Sleep recorded! Check Snoring section for results.", Toast.LENGTH_LONG).show();
 
                 isTracking = false;
                 setTrackingUI(false);

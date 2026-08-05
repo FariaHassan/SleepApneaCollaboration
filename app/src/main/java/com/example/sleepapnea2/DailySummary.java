@@ -41,4 +41,10 @@ public class DailySummary {
     /** Path to the shortest snoring audio clip */
     public String shortestEpisodePath;
     public float  shortestEpisodeSec;
+
+    /** Overall snoring risk, 0–100, computed once when the session is analysed
+     *  (see SnoringRepository#computeRiskScore). Stored so the 7-day chart / history
+     *  always reflects the score that was actually shown to the user that night,
+     *  even if the formula changes later. */
+    public int riskScore;
 }

@@ -17,7 +17,8 @@ public interface DailySummaryDao {
     @Query("SELECT * FROM daily_summaries WHERE date = :date LIMIT 1")
     DailySummary getSummaryForDateSync(String date);
 
-    /** Last 7 days ordered oldest → newest for the bar chart */
+    /** Last 7 days, newest first. SnoringViewModel#getPadded7Days() reverses this
+     *  (and fills gaps) into oldest→newest order for the bar chart. */
     @Query("SELECT * FROM daily_summaries ORDER BY date DESC LIMIT 7")
     LiveData<List<DailySummary>> getLast7Days();
 

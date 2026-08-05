@@ -36,6 +36,10 @@ public class SnoringEpisode {
      */
     public String intensity;
 
+    /** Snoring intensity as a 0–100 percentage (= round(confidence * 100)). This is
+     *  the value the timeline / player card should display to the user. */
+    public int intensityPercent;
+
     /** Peak loudness (dBFS-style, from AudioProcessor's amplitude_to_db) during this episode */
     public float peakAmplitude;
 
@@ -58,5 +62,12 @@ public class SnoringEpisode {
         if (confidence >= 0.80f) return "High";
         if (confidence >= 0.55f) return "Medium";
         return "Low";
+    }
+
+    public static int percentFromConfidence(float confidence) {
+        int pct = Math.round(confidence * 100f);
+        if (pct < 0) return 0;
+        if (pct > 100) return 100;
+        return pct;
     }
 }

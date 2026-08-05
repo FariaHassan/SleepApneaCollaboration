@@ -9,24 +9,33 @@ import java.nio.ByteOrder;
 import java.util.*;
 
 /**
- * Processes a WAV file recorded during sleep.
+ * Processes a WAV file recorded during sleep (batch pipeline: the whole night is
+ * recorded first, then this runs once at the end).
  *
  * Mirrors the notebook's analyze_snoring_audio(): slices the recording into
  * 1-second windows, runs the single-output model on each window's spectrogram,
- * collapses consecutive "snoring" windows into episodes, and derives the
- * summary metrics (frequency, episode count, duration, intensity) the app needs.
+ * collapses consecutive "snoring" windows into episodes (capped at MAX_EPISODE_SEC),
+ * and derives the summary metrics (frequency, episode count, duration, intensity)
+ * the app needs.
  */
 public class AudioProcessor {
 
     private static final String TAG = "AudioProcessor";
     private static final float SNORE_THRESHOLD = 0.5f; // matches notebook's threshold=0.5
 
+    /** Hard cap per requirement: no saved clip may exceed 7 seconds. A single
+     *  continuous snore longer than this is split into back-to-back sub-episodes. */
+    private static final int MAX_EPISODE_WINDOWS = 7; // 7 windows * 1s/window = 7s
+
     private final Context context;
-    private final SnoringInferenceEngine engine;
 
     public AudioProcessor(Context context) {
         this.context = context;
-        this.engine = new SnoringInferenceEngine(context);
+        // NOTE: no SnoringInferenceEngine is created/held here anymore. Previously this
+        // class (and its caller, SnoringRepository) kept ONE engine alive for the whole
+        // app lifetime but processFile() closed the interpreter every time it finished.
+        // Second call onward -> "Interpreter not loaded". Fix: create a fresh engine for
+        // each processFile() call and close it when that call is done (below).
     }
 
     /**
@@ -44,6 +53,8 @@ public class AudioProcessor {
             String sessionId,
             String date) throws IOException {
 
+        // Fresh engine per call -- see note in the constructor.
+        SnoringInferenceEngine engine = new SnoringInferenceEngine(context);
         try {
             if (!engine.isReady()) {
                 Log.e(TAG, "Model failed to load; aborting analysis.");
@@ -57,15 +68,14 @@ public class AudioProcessor {
                 return null;
             }
 
-            // 2. Run the windowed analysis pipeline (replaces the old single
-            //    whole-file inference call, which the model was never built for)
-            SnoringAnalysisResult result = analyze(pcm);
+            // 2. Run the windowed analysis pipeline
+            SnoringAnalysisResult result = analyze(pcm, engine);
 
             if (result == null || result.episodes == null || result.episodes.isEmpty()) {
                 return result;
             }
 
-            // 3. Extract clips for each detected episode
+            // 3. Extract clips for each detected (already <=7s) episode
             String clipsDir = context.getExternalFilesDir("snoring_clips") + "/" + date;
             new File(clipsDir).mkdirs();
 
@@ -75,13 +85,14 @@ public class AudioProcessor {
                 int endSample = Math.min((int) (ep.end_sec * SnoringInferenceEngine.TARGET_SR), pcm.length);
                 float[] clip = Arrays.copyOfRange(pcm, startSample, Math.max(startSample, endSample));
 
-                String clipPath = clipsDir + "/episode_" + episodeNum + ".wav";
+                String clipPath = clipsDir + "/episode_" + episodeNum + "_" + sessionId.substring(0, 8) + ".wav";
                 saveAsWav(clip, clipPath, SnoringInferenceEngine.TARGET_SR);
                 ep.audio_file_path = clipPath;
                 episodeNum++;
             }
 
-            Log.d(TAG, "Detected " + result.episodes.size() + " distinct snoring episodes.");
+            Log.d(TAG, "Detected " + result.episodes.size() + " distinct snoring episodes (each <= "
+                    + MAX_EPISODE_WINDOWS + "s).");
             return result;
 
         } finally {
@@ -92,10 +103,11 @@ public class AudioProcessor {
     /**
      * Slides a 1-second (non-overlapping) window across the whole recording,
      * runs the model on each window, and collapses consecutive positive
-     * windows into episodes. Directly mirrors the notebook's
-     * analyze_snoring_audio() / sliding_windows() functions.
+     * windows into episodes -- splitting any run longer than MAX_EPISODE_WINDOWS
+     * seconds into multiple back-to-back episodes so no single saved clip
+     * exceeds the 7-second cap.
      */
-    private SnoringAnalysisResult analyze(float[] pcm) {
+    private SnoringAnalysisResult analyze(float[] pcm, SnoringInferenceEngine engine) {
         final int windowSize = SnoringInferenceEngine.WINDOW_SAMPLES;
         final int nWindows = 1 + Math.max(0, pcm.length - windowSize) / windowSize;
 
@@ -127,29 +139,32 @@ public class AudioProcessor {
         int i = 0;
         while (i < nWindows) {
             if (isSnoring[i]) {
-                int epStart = i;
-                float probSum = 0f;
-                float dbSum = 0f;
-                float peakDb = Float.NEGATIVE_INFINITY;
-                int count = 0;
+                int runStart = i;
+                while (i < nWindows && isSnoring[i]) i++;
+                int runEnd = i; // exclusive
 
-                while (i < nWindows && isSnoring[i]) {
-                    probSum += probabilities[i];
-                    dbSum += intensityDb[i];
-                    peakDb = Math.max(peakDb, intensityDb[i]);
-                    count++;
-                    i++;
+                // Split this continuous snoring run into <= MAX_EPISODE_WINDOWS chunks
+                for (int chunkStart = runStart; chunkStart < runEnd; chunkStart += MAX_EPISODE_WINDOWS) {
+                    int chunkEnd = Math.min(chunkStart + MAX_EPISODE_WINDOWS, runEnd);
+
+                    float probSum = 0f, dbSum = 0f, peakDb = Float.NEGATIVE_INFINITY;
+                    int count = 0;
+                    for (int w = chunkStart; w < chunkEnd; w++) {
+                        probSum += probabilities[w];
+                        dbSum += intensityDb[w];
+                        peakDb = Math.max(peakDb, intensityDb[w]);
+                        count++;
+                    }
+
+                    SnoringAnalysisResult.Episode ep = new SnoringAnalysisResult.Episode();
+                    ep.start_sec = chunkStart;      // each window == 1 second
+                    ep.end_sec = chunkEnd;
+                    ep.duration_sec = chunkEnd - chunkStart;
+                    ep.confidence = probSum / count;
+                    ep.avg_intensity_db = dbSum / count;
+                    ep.peak_intensity_db = peakDb;
+                    result.episodes.add(ep);
                 }
-                int epEnd = i; // exclusive
-
-                SnoringAnalysisResult.Episode ep = new SnoringAnalysisResult.Episode();
-                ep.start_sec = epStart;      // each window == 1 second
-                ep.end_sec = epEnd;
-                ep.duration_sec = epEnd - epStart;
-                ep.confidence = probSum / count;
-                ep.avg_intensity_db = dbSum / count;
-                ep.peak_intensity_db = peakDb;
-                result.episodes.add(ep);
             } else {
                 i++;
             }

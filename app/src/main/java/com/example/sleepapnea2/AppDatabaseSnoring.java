@@ -1,14 +1,14 @@
 package com.example.sleepapnea2;
 
 import android.content.Context;
-
-import androidx.annotation.NonNull;
 import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
-import androidx.room.migration.Migration;
-import androidx.sqlite.db.SupportSQLiteDatabase;
 
+// version bumped 1 -> 2: SnoringEpisode.intensityPercent and DailySummary.riskScore were
+// added. fallbackToDestructiveMigration() below means upgrading wipes existing local rows
+// instead of crashing on the old schema -- fine for this app's local-only cache data, but
+// call it out to the user before shipping if that data matters to them.
 @Database(
     entities = { SnoringEpisode.class, DailySummary.class },
     version  = 2,
@@ -35,14 +35,4 @@ public abstract class AppDatabaseSnoring extends RoomDatabase {
         }
         return INSTANCE;
     }
-
-    static final Migration MIGRATION_1_2 = new Migration(1, 2) {
-        @Override
-        public void migrate(@NonNull SupportSQLiteDatabase database) {
-            // Example SQL command to alter your table schema safely
-            database.execSQL("ALTER TABLE snoring_table ADD COLUMN new_column_name INTEGER NOT NULL DEFAULT 0");
-        }
-    };
-
-
 }

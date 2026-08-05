@@ -35,6 +35,15 @@ public interface SnoringEpisodeDao {
     @Query("SELECT * FROM snoring_episodes WHERE date = :date ORDER BY confidence DESC LIMIT 1")
     SnoringEpisode getHighestIntensityForDate(String date);
 
+    /** The timeline card: top 3 episodes by intensity/confidence for a date, highest first.
+     *  LiveData so the RecyclerView updates itself the instant a batch analysis finishes
+     *  inserting rows — no manual refresh needed. */
+    @Query("SELECT * FROM snoring_episodes WHERE date = :date ORDER BY confidence DESC LIMIT 3")
+    LiveData<List<SnoringEpisode>> getTopEpisodesForDate(String date);
+
+    @Query("SELECT * FROM snoring_episodes WHERE date = :date ORDER BY confidence DESC LIMIT 3")
+    List<SnoringEpisode> getTopEpisodesForDateSync(String date);
+
     @Query("DELETE FROM snoring_episodes WHERE date = :date")
     void deleteForDate(String date);
 }
